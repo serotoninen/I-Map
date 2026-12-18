@@ -95,10 +95,10 @@ zusammen im selben Ordner bleiben.
 
 ## Ehrliche Hinweise zu den Gratis-Diensten
 
-- **Routing & Karten (OSRM/OpenStreetMap/CARTO)** sind öffentlich betrieben und
+- **Routing & Karten (OSRM/OpenStreetMap/Esri)** sind öffentlich betrieben und
   kostenlos – sporadisch kann ein Server langsam sein; die App versucht gleich zwei
   Rechner mit kurzem Timeout und zeigt einen Knopf „Erneut versuchen“. Die
-  Vorschau-Kacheln kommen von CARTO (dunkel), das Routing von OSRM.
+  die dunkle Vorschau-Karte kommt von Esri (Dark Gray Canvas, ohne API-Schlüssel) mit OpenStreetMap als Rückfall, das Routing von OSRM.
 - **Adresssuche (Nominatim):** faire Nutzung wird automatisch eingehalten
   (höchstens ~1 Anfrage/Sekunde beim Listen-Import). Hausnummern-Genauigkeit hängt
   von den OpenStreetMap-Daten ab.

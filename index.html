@@ -492,7 +492,7 @@ textarea.ta:focus{border-color:var(--accent)}
     <button class="routeutil" id="routeUtilBtn" type="button" disabled><svg class="btnico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> <span class="rlabel">Route nutzen</span></button>
     <p class="routehint" id="routeUtilHint">Die nächsten Adressen gehen an Google Maps – dort wird gefahren. Der Rest wartet hier.</p>
   </div>
-  <p class="foot">Karten © OpenStreetMap · Routing OSRM<br>Deine Adressen bleiben auf diesem Gerät.</p>
+  <p class="foot">Karten © Esri &amp; OpenStreetMap · Routing OSRM<br>Deine Adressen bleiben auf diesem Gerät.</p>
 </aside>
 
 <!-- Kamera: mehrere Fotos auf einmal aufnehmen -->
@@ -662,9 +662,22 @@ loadState();
 /* ============== Karte ============== */
 if(!window.L){ toast("Karten-Bibliothek (Leaflet) nicht geladen – bitte Internet prüfen und Seite neu laden."); return; }
 const map=L.map("map",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,doubleClickZoom:false}).setView([51.4515,7.0124],13); // Essen als Startansicht
-const CARTO_ATTR='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>';
-// Die Vorschau ist immer dunkel – so sieht man die orange Route am besten.
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{maxZoom:19,subdomains:"abcd",attribution:CARTO_ATTR}).addTo(map);
+// Dunkle Vorschau-Karte ohne API-Schlüssel: Esri Dark Gray Canvas (öffentlicher
+// ArcGIS-Dienst – gleiche Quelle wie das seit jeher schlüssel-freie Satellitenbild).
+// Schlägt es fehl, fällt die Karte auf Standard-OpenStreetMap zurück (ebenfalls schlüsselfrei).
+const DARK_ATTR='© <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende';
+const darkBase=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:DARK_ATTR});
+const darkRef=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+let tileErrs=0,tileFallback=false;
+function useTileFallback(){
+  if(tileFallback)return; tileFallback=true;
+  try{map.removeLayer(darkBase);map.removeLayer(darkRef);}catch(e){}
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(map);
+  toast("Kartenhintergrund ist gerade nicht erreichbar – es wird die Standard-OpenStreetMap-Karte genutzt.");
+}
+darkBase.on("tileerror",()=>{tileErrs++;if(tileErrs>=8)useTileFallback();});
+darkBase.on("tileload",()=>{if(tileErrs>0)tileErrs--;});
+darkBase.addTo(map); darkRef.addTo(map);
 const routeLayer=L.layerGroup().addTo(map);
 const markerLayer=L.layerGroup().addTo(map);
 const buildingLayer=L.layerGroup().addTo(map);
