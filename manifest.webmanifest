@@ -1,13 +1,13 @@
 {
   "name": "I Map – Beste Reihenfolge für alle Adressen",
   "short_name": "I Map",
-  "description": "Bis zu 20+ Adressen eingeben oder fotografieren, beste Fahr-Reihenfolge berechnen und navigieren.",
+  "description": "Adressen abfotografieren, beste Reihenfolge berechnen und in 8er-Partien an Google Maps übergeben.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2621f",
-  "theme_color": "#f2621f",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "icon.svg",
