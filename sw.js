@@ -1,8 +1,8 @@
 /* I Map Service Worker (vormals LieferRoute): App-Shell + Kartenkacheln offline verfügbar halten.
    Nur statische Dateien/Karten werden gecacht – keine Adress- oder Routing-Anfragen. */
-const CACHE = "imap-v4";
+const CACHE = "imap-v5";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
-const TILE_HOSTS = ["tile.openstreetmap.org", "basemaps.cartocdn.com", "server.arcgisonline.com"];
+const TILE_HOSTS = ["tile.openstreetmap.org", "arcgisonline.com"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
