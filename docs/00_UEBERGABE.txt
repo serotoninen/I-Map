@@ -1,0 +1,472 @@
+================================================================================
+LIEFERROUTE – ÜBERGABE AN DIE NÄCHSTE KI / AN EINEN ENTWICKLER
+================================================================================
+Stand: 17.12.2026
+Sprache der App und der Kommunikation mit dem Nutzer: Deutsch (der Nutzer
+schreibt Deutsch, bitte auf Deutsch antworten und die UI deutsch halten).
+
+--------------------------------------------------------------------------------
+0) KURZVERSION – WAS DU WISSEN MUSST
+--------------------------------------------------------------------------------
+"LieferRoute" ist eine kostenlose, schlanke Web-App (PWA) für einen Fahrer,
+der beruflich viele Adressen beliefert (bis zu 20 und mehr auf einmal).
+Auslöser war die Frustration des Nutzers mit Google Maps:
+  - Google Maps lässt in der Praxis nur ca. 8 Stopps gleichzeitig zu.
+  - Google Maps optimiert die Reihenfolge der Stopps NICHT, sondern fährt
+    die eingegebene Reihenfolge 1 -> 2 -> 3 ab.
+
+Die App löst beides:
+  1. Beliebig viele Stopps (kein hartes Limit), Eingabe per Suche, per
+     Foto (automatische Texterkennung) oder per eingefügter Liste.
+  2. Automatische Berechnung der BESTEN Reihenfolge aller Stopps
+     (schnellste Fahrtzeit oder kürzeste Strecke) inkl. Zeit-/KM-Ersparnis.
+  3. Echte Turn-by-Turn-Navigation mit Sprachausgabe, Geschwindigkeit +
+     Tempolimit, Ankunftszeiten, "Geliefert"-Häkchen, automatischem
+     Nachrouten bei Abweichung.
+  4. Google-Maps-ähnliche Zusatzfeatures: Baustellen/Sperrungen auf
+     Autobahnen erkennen + Alternativroute, Vorfall melden,
+     "Unterwegs suchen" (Tankstelle/Parkplatz als Zwischenstopp),
+     Parkplatz merken, ETA teilen, Abfahrtszeit planen, Offline-Karten.
+
+Wichtigste Technik-Fakten:
+  - KEIN Build-Prozess, KEIN Backend, KEINE Accounts, KEINE API-Schlüssel.
+  - Die gesamte App ist eine einzige index.html (HTML+CSS+Vanilla-JS in
+    einer IIFE) plus sw.js (Service Worker) und PWA-Dateien.
+  - Alle Daten (Karten, Routing, Adresssuche, Verkehrs-Meldungen) kommen
+    von kostenlosen öffentlichen Diensten ohne Schlüssel (siehe Abschnitt 5).
+  - Alle Nutzerdaten bleiben lokal im Browser (localStorage).
+  - Die App braucht Internet und – für GPS/Kamera – eine sichere
+    Verbindung (https oder localhost).
+
+Wenn du weitermachst: Lies zuerst diese Datei, dann index.html von oben
+nach unten (die JS-Abschnitte sind mit großen Kommentaren gegliedert).
+Danach README.md. Führe nach jeder Änderung `node --check` auf dem
+extrahierten Inline-Script aus (Anleitung in Abschnitt 11).
+
+================================================================================
+1) DATEIEN IN DIESEM ORDNER
+================================================================================
+  00_UEBERGABE.txt        Diese Übergabe-Beschreibung (wichtigste Datei).
+  index.html               DIE APP. Alles: Layout, Design, komplette Logik.
+                           (Vanilla-JS, eine sofort ausführende anonyme
+                           Funktion, "use strict". CDNs: Leaflet 1.9.4,
+                           Tesseract.js 5.)
+  sw.js                    Service Worker: App-Shell + Kartenkacheln offline.
+  manifest.webmanifest     PWA-Manifest (Name, Icons, standalone).
+  icon.svg                 App-Icon (Route/Pin auf Blau).
+  README.md                Nutzer-Anleitung (Endnutzer-Sicht, Deutsch).
+  LieferRoute.zip          Komprimiertes Komplettpaket (gleicher Inhalt).
+
+Deployment: Den ganzen Ordner statisch auf irgendeinen HTTPS-Host legen
+(z. B. GitHub Pages, Netlify, eigener Webspace). Es gibt nichts zu
+konfigurieren, keine .env, keine Keys. Lokal testen:
+  python3 -m http.server 8000 --bind 0.0.0.0   (im Ordner)
+  Browser: http://localhost:8000
+Achtung: GPS (Geolocation) und Kamera funktionieren nur in sicherem
+Kontext (https oder localhost) und brauchen die Browser-Erlaubnis.
+
+================================================================================
+2) WAS DER NUTZER KONKRET WOLLTE (ORIGINAL-IDEE)
+================================================================================
+Zusammenfassung der Wünsche über drei Nachrichten hinweg:
+  - "Normale Navigations-App" fürs Ausliefern mit vielen Adressen
+    gleichzeitig (bis 20 auf einmal).
+  - Beste Route über ALLE Adressen berechnen (Reihenfolge-Optimierung),
+    nicht stur 1,2,3.
+  - Adressen fotografieren statt tippen: viele Fotos auf einmal, Adresse
+    auf dem Bild markieren, App liest sie aus und macht die Route.
+    (Später ergänzt: automatisch OHNE Markieren erkennen.)
+  - Design: sehr schön, relativ minimalistisch, nicht überladen.
+  - Geschwindigkeit muss sichtbar sein.
+  - Alles kostenlos: öffentliche Karten/Daten verwenden.
+  - Baustellen erkennen, um sie umfahren zu können.
+  - Alle Kleinigkeiten mitdenken, die Google Maps schon hat.
+  - Häuser auf der Karte erkennen ("wo muss ich genau hin") =
+    Hausnummern-Karte, Satellitenbild, Gebäude-Umriss.
+  - Später: prüfen, was Google Maps noch fürs Fahren/Anhalten hat, und
+    das auch einbauen (daher Tempolimit, Vorfall melden, unterwegs
+    suchen, Parkplatz merken, ETA teilen, Abfahrt planen, Offline).
+
+Zielgruppe: ein einzelner Lieferfahrer (kein Team-Produkt), Handy-Nutzung
+im Auto mit großen Touch-Zielen, schnelle Abläufe am Steuer vermeiden
+(Stopp = 1 Tipp), Adressen bleiben privat auf dem Gerät.
+
+================================================================================
+3) FEATURES – WAS DIE APP HEUTE KANN (IST-STAND)
+================================================================================
+Stopps anlegen (alle Wege mischbar):
+  [a] Adresssuche mit Auto-Vervollständigung (Tipp -> Vorschläge antippen).
+      Enter übernimmt den besten Treffer.
+  [b] Automatisches Foto-Erkennen: mehrere Fotos auf einmal aufnehmen/
+      wählen. Die App liest den Text (Tesseract deu+eng), findet
+      Adress-Muster, sucht die Position und übernimmt sichere Treffer
+      automatisch als Stopps. Mehrere Adressen pro Foto möglich.
+      Un­sichere Treffer zeigt sie zur Auswahl an; misslungene Fotos
+      können per Knopfdruck doch manuell markiert werden.
+  [c] Manuelles Markieren (Fallback): Rechteck um die Adresse ziehen
+      oder nur antippen, dann OCR nur für diesen Ausschnitt; Ergebnis
+      editierbar, dann Kartentreffer wählen.
+  [d] Liste einfügen: eine Adresse pro Zeile -> wird nacheinander
+      gesucht (fair-use-gedrosselt) und hinzugefügt; Fehler werden gelistet.
+  [e] Auf Karte tippen: irgendwo auf der Karte tippen -> App ermittelt
+      die Adresse (Reverse Geocoding) und fügt sie als Stopp hinzu.
+  [f] Demo-Button: lädt 7 Beispieladressen in Essen zum Testen.
+  - Pro Stopp: Notiz (z. B. "Klingel, 2. Etage"), per Hand ziehen zum
+    Umsortieren, Duplikat-Warnung (< 25 m) mit "Trotzdem hinzufügen",
+    Löschen mit Rückgängig-Toast, Geliefert/Übersprungen mit Rückgängig.
+
+Reihenfolge-Optimierung (Herzstück):
+  - Button "Beste Reihenfolge berechnen". Vergleicht alle Fahrten
+    zwischen Start und allen offenen Stopps (OSRM-Matrix, Dauer oder
+    Strecke je nach Einstellung) und sortiert in die beste Reihenfolge.
+  - Zeigt Ersparnis gegenüber der Eingabe-Reihenfolge (Minuten + km).
+  - <= 12 Stopps: exakt optimal (Held-Karp-Dynamikprogrammierung).
+  - > 12 Stopps: Heuristik (Nearest-Neighbor + 2-opt + Or-opt +
+    viele zufalls-gestörte Neugenerierungen) – in der Praxis in ~0,1 s
+    und praktisch optimal für n=20.
+  - Startpunkt: eigene Startadresse (Einstellungen) > GPS > erster Stopp.
+
+Navigation:
+  - Turn-by-Turn mit deutschem Manöver-Text ("Rechts abbiegen", inkl.
+    Kreisverkehr-Ausfahrt), Sprachausgabe (Schwellen 300 m und 120 m),
+    "Ziel erreicht"-Ansage, automatisches Nachrouten bei Abweichung
+    (> 260 m abseits der Linie, max. 1x/25 s).
+  - Großes Tempo (km/h) + Straßennamen (Reverse Geocoding, gedrosselt)
+    + Tempolimit-Schild (rot bei Überschreitung).
+  - Ankunftszeit am nächsten Stopp, Reststrecke, Stopps übrig.
+  - "Geliefert" / "Überspringen" beendet den Stopp und routet weiter.
+  - Bildschirm bleibt an (Wake Lock), Karte folgt mit (abschaltbar),
+    Richtungspfeil zeigt die Fahrtrichtung (GPS-Heading).
+  - Wegbeschreibung: alle Manöver pro Fahrtabschnitt als Liste;
+    Antippen zoomt die Karte zur Stelle.
+
+Verkehr / Baustellen:
+  - Offizielle Meldungen der Autobahn GmbH (Baustellen, Sperrungen,
+    Warnungen) für die Autobahnen, die die Route laut OSRM-Schritten
+    benutzt. Markiert als 🚧/⛔ mit Flächen-Umriss, Popup mit Details.
+  - Sperrung direkt auf der Route (< 600 m) -> Banner + Vorschlag,
+    die graue OSRM-Alternativroute zu nehmen, wenn sie weiter herumführt.
+  - Eigene Vorfall-Meldung (8 Typen) setzt ein Symbol ans GPS und prüft
+    bei Baustelle/Sperrung/Stau/Unfall sofort eine Alternative.
+
+Unterwegs anhalten ("Search along route" wie bei Google Maps):
+  - Suche nach Tankstelle, Raststätte/Rastplatz, Parkplatz, Supermarkt,
+    Bäckerei, Restaurant, Autowerkstatt, Hotel oder Freitext – entlang
+    der aktuellen Route sortiert nach Umweg (Minuten-Schätzung).
+    "Einfügen" macht den Ort zum nächsten Stopp.
+  - Parkplatz merken: aktuelles GPS als 🅿️ speichern; später per
+    "Zum Auto zurück navigieren" als Ziel einfügen.
+
+Planung & Teilen:
+  - Abfahrtszeit (datetime-local) -> alle Ankunftszeiten rechnen ab
+    dieser Zeit (während der Fahrt zählt immer "jetzt").
+  - Schnellste vs. kürzeste Route (wählt auch unter OSRM-Alternativen).
+  - ETA teilen (Position + nächster Stopp + Ankunft) per Web-Share oder
+    Zwischenablage; Google-Maps-Link mit allen Stopps als Fallback.
+  - Fortschrittsbalken (gelieferte Stopps).
+
+Offline:
+  - Service Worker cached App-Dateien + Kartenkacheln (Cache-First).
+  - Button "Karten für diese Route offline speichern" lädt Kacheln
+    entlang der Route (Zoom 15/16, 17 punktuell, max. 450) und zeigt
+    Fortschritt.
+  - Die letzte Route wird lokal gesichert und beim Start wiederhergestellt
+    (nur wenn die Stopp-Reihenfolge unverändert ist).
+
+Kartenansichten: Standard (OpenStreetMap mit Hausnummern – empfohlen für
+die Haustürsuche), Minimal (CARTO light), Satellit (Esri). Ziel-Gebäude
+werden orange umrandet, wenn OSM ein Gebäude-Polygon oder eine
+Bounding-Box kennt (⌂-Knopf am Stopp: Zoom 19 + Umriss).
+
+================================================================================
+4) ARCHITEKTUR / WIE DIE APP AUFGEBAUT IST
+================================================================================
+- Eine index.html, ein <script> am Ende mit einer IIFE. Der JS-Code ist
+  in Abschnitte mit großen Kommentar-Bannern gegliedert, z. B.:
+  Helfer | Zustand | Karte | Adresssuche | Stopps | Marker |
+  Routing + Optimierung | Verkehr/Baustellen | GPS/Tempo/Straße |
+  Sprachausgabe | Navigation | Wegbeschreibung | Route sichern |
+  Tempolimit | Parkplatz | Vorfall melden | Unterwegs suchen |
+  ETA teilen/Folgen | Offline-Karten | Teilen/Google Maps |
+  Karte-tippen | Demo | Liste einfügen | Foto-OCR | Auto-Erkennung | Start
+  -> Diese Banner bitte zum Navigieren nutzen und beim Ergänzen erhalten.
+- CSS: Design-Variablen oben (:root), sehr bewusst minimal gehalten
+  (viel Weiß, eine Akzentfarbe Blau #2563eb, großer Radius 20-26px,
+  weiche Schatten). Desktop: linkes Panel (400-420px) über der Karte.
+  Mobil (< 760 px): Panel wird Bottom-Sheet (max. 56 vh), Karten-Tools
+  oben rechts, Tempo-Badge darunter.
+- Karten-Layer per Leaflet: routeLayer, markerLayer, trafficLayer,
+  buildingLayer, userLayer (GPS+Pfeil), parkingLayer, incidentsLayer.
+- State-Objekt `stops`: {id, label (volle Anzeige), short (Kurzname),
+  lat, lng, note, state: "open"|"done"|"skipped", polygon, bbox,
+  legDist, legDur, eta}. Persistenz siehe Abschnitt 7.
+- Routing-Ablauf `doRecalc(false|true)`: Startpunkt bestimmen ->
+  optional Matrix holen + Reihenfolge optimieren -> OSRM-Route holen
+  (inkl. Alternativroute) -> zeichnen -> Ankunftszeiten je Stopp aus
+  den Legs summieren -> Verkehrsmeldungen asynchron nachladen.
+  WICHTIG: Der Sonderfall "Start = erster Stopp" (kein GPS/Custom)
+  verändert die Leg-Zuordnung – siehe applyRouteToStops().
+- Navigation-Ablauf `updateNav()`: Projektion der GPS-Position auf die
+  Schritt-Geometrien des ersten Legs (legProgress) -> nächstes Manöver,
+  Reststrecke/-dauer, Ansagen-Schwellen, Abweichungs-Erkennung.
+
+================================================================================
+5) EXTERNE DIENSTE (ALLE KOSTENLOS, OHNE SCHLÜSSEL – NICHT ÄNDERN!)
+================================================================================
+Der Nutzer verlangte ausdrücklich "alles kostenlos". Deshalb KEINE
+kostenpflichtigen APIs und keine Schlüssel einbauen. Verwendet werden:
+
+  Kartenkacheln:
+    OSM Standard  https://tile.openstreetmap.org/{z}/{x}/{y}.png (maxZoom 19)
+    CARTO light   https://{s}.basemaps.cartocdn.com/light_all/... (subdomains abcd)
+    Esri Satellit https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+  Adresssuche + Reverse (Nominatim, OpenStreetMap):
+    https://nominatim.openstreetmap.org/search?format=jsonv2&limit=N
+      &addressdetails=1&polygon_geojson=1&accept-language=de&q=...
+    Erweiterung Auto-Erkennung: &countrycodes=de,at,ch
+    Erweiterung Unterwegs-Suche: &viewbox=...&bounded=0
+    Reverse: .../reverse?format=jsonv2&lat=..&lon=..&zoom=18&addressdetails=1
+    FAIR USE: Nominatim erlaubt ~1 Anfrage/Sekunde. Die App drosselt
+    Listen-Import und Auto-Erkennung bereits mit sleep(1100) dazwischen.
+    Unbedingt beibehalten, sonst droht Sperrung.
+  Routing (OSRM, öffentlicher Demo-Server):
+    Matrix: https://router.project-osrm.org/table/v1/driving/{lng,lat;...}
+              ?annotations=duration,distance
+    Route:  .../route/v1/driving/{lng,lat;...}?overview=full&geometries=geojson
+              &steps=true&alternatives=true&continue_straight=true
+    CORS ist offen (*). Der Demo-Server ist für Einzel-Nutzer OK, aber
+    nicht für Flotten-Dauerbetrieb (ggf. später eigener Server).
+  Baustellen/Verkehr (Die Autobahn GmbH, ohne Schlüssel):
+    https://verkehr.autobahn.de/o/autobahn/{road}/services/{roadworks|closure|warning}
+    Die App erkennt Autobahn-Refs (A40 etc.) aus OSRM-Schrittnamen/-Refs
+    und Leg-Summaries, lädt maximal 8 Straßen, cached 5 Minuten, filtert
+    Einträge mit < 3 km Abstand zur Route. Antwort-Felder: title,
+    subtitle, description (Array!), coordinate {lat,long}, point,
+    extent "lat,lng,lat,lng", isBlocked, future (wird ignoriert).
+  Tempolimit (OpenStreetMap-API direkt):
+    https://api.openstreetmap.org/api/0.6/map?bbox=±~200m um GPS
+    XML wird geparst: nur Ways MIT highway-Tag (Achtung: Bahnlinien
+    haben auch maxspeed! Die App filtert deshalb und nimmt den
+    nächstgelegenen Straßen-Abschnitt; Abstand <= 70 m).
+    parseLimitValue: Zahl direkt; "DE:urban"=50, "DE:rural"=100,
+    "DE:motorway"=keins, "signals"/"variable"=keins.
+    Gedrosselt: frühestens alle 20 s und erst nach 300 m Fahrt.
+    (Hintergrund: Der große Overpass-Server war bei Tests oft überlastet
+    (502) – deshalb dieser direkte Weg. Overpass wäre die Alternative.)
+  Texterkennung (lokal im Browser): Tesseract.js 5 via jsDelivr
+    (https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js),
+    Sprache "deu+eng". Bilder werden per Canvas vorverarbeitet
+    (Zielbreite ~1400 px, Graustufen + Kontrast, weißer Rand).
+  Optional/Fallback: Google-Maps-Link (dir-URL mit allen Waypoints),
+    Web-Share-API / Clipboard fürs Teilen.
+
+Nicht umgesetzt (bewusst ehrlich kommuniziert):
+  - Kein echtes Echtzeit-Verkehrs-Rerouting wie Google (proprietär).
+    OSRM kennt keine Live-Lage, liefert oft auch keine Alternativroute.
+  - Kein "Autobahn/Maut meiden" für OSRM (der Public-Server unterstützt
+    keine Exclude-Optionen). Mögliche Erweiterung: Valhalla oder eigener
+    OSRM mit Profilen – siehe Backlog.
+  - Kommunen-Baustellen gibt es als Gratis-Echtzeitquelle nicht.
+  - Keine Blitzer-/Polizei-Community-Warnungen.
+  - Kein Android Auto / Apple CarPlay (Web-App kann das nicht direkt).
+
+================================================================================
+6) DIE AUTO-ADRESS-ERKENNUNG (WICHTIGSTER ALGORITHMUS NEBEN DEM ROUTER)
+================================================================================
+Datei/Stellen: Funktionen loadImageEl, ocrCanvasToText, makeOcrCanvas,
+parseAddressesFromText, addressMatchParts, evaluateAutoCandidates,
+autoProcessQueue + Modal autoModal (HTML),Fallback-Editor photoModal.
+
+Ablauf: Fotos wählen -> pro Foto: Bild laden -> Canvas (ganzes Bild,
+vorverarbeitet) -> Tesseract -> Text -> Adress-Muster finden -> pro
+Kandidat Nominatim-Suche (countrycodes=de,at,ch) -> Treffer bewerten
+-> sicher = automatisch als Stopp übernehmen; unklar = Auswahl-Buttons;
+nichts = Knopf "Selbst markieren" öffnet den alten Markier-Editor
+(dessen Fertig-Knopf kehrt zu Auto-Übersicht zurück, returnToAuto).
+
+Parser-Regeln (parseAddressesFromText):
+  - Pro Zeile: Straßenname mit Endung (straße/str./weg/platz/allee/ring/
+    damm/ufer/gasse/chaussee/promenade/stieg) + Hausnummer (auch "12a"
+    oder "12-14"), oder Präfix-Straßen ("An der Papenburg 9", "Zum ...",
+    "Am ..."), oder Fallback "Name + Nummer" wenn in ±2 Zeilen eine
+    PLZ+Ort steht. PLZ = 5 Ziffern + großgeschriebener Ort.
+  - Absender-Erkennung: Steht in den 3 Zeilen davor "Absender/Sender/
+    Retoure", wird der Kandidat verworfen, sobald es einen Nicht-Absender-
+    Kandidaten gibt (Etiketten-Fall). "Empfänger/Zustellung/An:" gibt Bonus.
+  - Maximal 8 Kandidaten pro Foto werden verarbeitet.
+
+Treffer-Bewertung (addressMatchParts / evaluateAutoCandidates):
+  Punkte je Kandidat aus OSM-Adressfeldern: Straße gleich/ähnlich +3,
+  Hausnummer passt +3, PLZ gleich +3, Ort gleich +1.
+  Automatisch übernehmen wenn:
+    (a) Straße UND Hausnummer passen und kein zweiter Kandidat das auch tut, oder
+    (b) (Straße+Hausnummer) und PLZ und Vorsprung vor Nr. 2, oder
+    (c) Gesamt >= 6 (z. B. Straße+PLZ ohne hinterlegte Hausnummer in OSM)
+        und der beste Kandidat eindeutig ist bzw. alle Gleichstände
+        innerhalb von 300 m liegen (gleiche Straße, Nominatim-Varianten).
+  Sonst: Auswahl-UI ("choice"). Keine Treffer: "failed".
+  Duplikate (< 25 m zu einem offenen Stopp) werden als "dup" markiert
+  und nicht doppelt angelegt.
+
+Manueller Editor (Fallback): Ziehen = Rechteck; Tippen = Auto-Rechteck
+(86 % x 34 %) um den Punkt. OCR auf Auswahl (makeOcrCanvas mit selRect)
+oder ganzem Bild; Text editierbar; danach gleiche Kandidaten-Auswahl.
+
+================================================================================
+7) DATEN & SPEICHERUNG (localStorage)
+================================================================================
+  lieferroute-v1       {stops[], customStart, parkingSpot, settings}
+                       settings: {mode "fastest"|"shortest", traffic,
+                       voice, limit, departure (ISO-String), follow}
+                       Hinweis: Gebäude-Polygone werden nur gespeichert,
+                       wenn sie < 25 KB JSON sind (Quota-Schutz).
+  lieferroute-route    Zuletzt berechnete Route (primary/alt/points),
+                       wird nur wiederhergestellt, wenn die Stopp-IDs in
+                       exakt dieser Reihenfolge noch offen sind.
+  lieferroute-incidents Eigene Vorfall-Meldungen (< 6 h alt).
+Keine Cookies, kein Tracking, keine Cloud-Synchronisierung. Nutzerdaten
+verlassen das Gerät nur an die oben genannten öffentlichen Dienste
+(Adressen, Positionen) – das ist der App zumutbar/offen gelegt.
+
+================================================================================
+8) DESIGN & UX-ENTSCHEIDUNGEN
+================================================================================
+  - Minimalistisch wie gewünscht: Weiß, Schatten, große Radien, eine
+    Akzentfarbe. Die Karte steht im Mittelpunkt; das Panel ist bewusst
+    ruhig. Tempo ist die auffälligste Zahl in der Navigation.
+  - Maximale Touch-Ziele (>= 44 px), Bottom-Sheet auf dem Handy.
+  - Wichtige Aktionen sind Ein-Tipp-Buttons: Optimieren, Navigation,
+    Geliefert, Überspringen, Unterwegs-Einfügen.
+  - Deutsch überall (inkl. Manöver-Texte und Toasts). Undokumentierte
+    Zugeständnisse an die Realität: Fehler-Toasts mit konkretem nächsten
+    Schritt statt Fehlermeldungen mit Codes.
+  - Die App ist auf EIN Gerät/eine Person zugeschnitten (kein Login).
+    Das ist Absicht: Der Nutzer ist ein einzelner Lieferfahrer.
+
+================================================================================
+9) BEKANNTE GRENZEN & FALLSTRICKE
+================================================================================
+  - OSRM/Nominatim sind öffentliche Gratis-Server: gelegentlich langsam
+    oder nicht erreichbar -> die App zeigt Toasts, Routen bleiben.
+    Für Dauerbetrieb vieler Nutzer wäre ein eigener OSRM nötig.
+  - OSRM liefert für manche Routen KEINE Alternative; dann gibt es
+    keinen Umfahr-Vorschlag (Banner erklärt das).
+  - OpenStreetMap-Adressgenauigkeit: Hausnummern fehlen stellenweise.
+    Dann hilft "Auf Karte tippen" oder das Haus-Symbol (Zoom 19 +
+    Satellit). Die Gebäude-Umrandung kommt aus Nominatim-polygon_geojson
+    oder der Bounding-Box des Treffers.
+  - OCR-Fehler (z. B. 0/O, fehlende PLZ) führen zu "choice" statt Auto-
+    Übernahme – das ist gewollt (Sicherheit vor Komfort).
+  - Tempolimit nur, wo OSM maxspeed eingetragen hat; in Wohngebieten oft
+    nicht vorhanden (dann bleibt das Schild aus). Es ersetzt keine
+    Schilder!
+  - GPS-Geschwindigkeit kann kurz aussetzen; die App mittelt und fällt
+    auf Positions-Deltas zurück.
+  - Tesseract lädt Sprachdaten beim ersten Foto nach (Internet nötig,
+    einige Sekunden). In Sandbox-Vorschauen (z. B. eingebettete Iframes
+    ohne Netz/Permissions) funktionieren Karten/GPS/Kamera eingeschränkt –
+    die echte, gehostete Seite ist der Maßstab.
+  - Service Worker: Beim ersten Deployment darauf achten, dass sw.js
+    selbst erreichbar ist (gleicher Ordner wie index.html). Cache-Name
+    "lieferroute-v1" bei Shell-Änderungen hochzählen.
+
+================================================================================
+10) BACKLOG / MÖGLICHE NÄCHSTE SCHRITTE (VOM ALTEN STAND AUS EMPFOHLEN)
+================================================================================
+Priorisiert nach Nutzen für den Lieferfahrer:
+  1. Eigenes OSRM (oder Valhalla) hosten: "Autobahn/Maut meiden" und
+     echte Baustellen-Umfahrung via Ausschluss-Polygonen um gemeldete
+     Sperrungen. Aktuell nur Alternativ-Vorschlag, kein harter Ausschluss.
+  2. Zeitfenster pro Stopp (z. B. "zwischen 10-12 Uhr liefern") in der
+     Optimierung berücksichtigen + Verzugs-Warnung.
+  3. Mehrere Pakete an gleicher Adresse gruppieren (ein Stopp, Paket-
+     zähler) – aktuell Duplikat-Schutz mit Ausnahmen.
+  4. Favoriten/häufige Adressen (gespeicherte Orte: Lager, Zuhause,
+     Stamkunden) mit 1-Tipp-Hinzufügen.
+  5. OCR-Qualität: Tesseract-Worker wiederverwenden (schneller bei vielen
+     Fotos), Bildrotation erkennen, Konfidenzen anzeigen.
+  6. Auslieferungs-Nachweis: Foto vom unterschriebenen Schein an den
+     Stopp hängen; Tagesbericht exportieren (CSV/PDF).
+  7. Wrapper als echte Handy-App (Capacitor) für Stores/Android Auto –
+     oder zumindest weiterhin die PWA-Installation bewerben.
+  8. Optional: Team-Modus (gemeinsamer Server, Touren zuweisen) – das
+     wäre ein neues Produkt, nicht nur ein Feature.
+
+================================================================================
+11) TESTS & QUALITÄTSSICHERUNG (17.12.2026 DURCHGEFÜHRT)
+================================================================================
+Im Workspace wurden u. a. folgende Prüfungen gefahren (Ergebnisse: alles OK):
+  - JS-Syntax: Inline-Script extrahieren (Regex <script>...</script>) und
+    `node --check` -> fehlerfrei. Bitte nach jeder Änderung wiederholen!
+  - Optimizer-Unit-Tests (Node): für n=2/5/9 gegen Brute-Force (exakt),
+    n=12 Held-Karp, n=20 Heuristik (Permutation gültig, ~26 % besser als
+    Eingabe-Reihenfolge, ~100 ms).
+  - Auto-OCR-Parser-Tests (Node): Etikett, 3er-Liste, "An der Papenburg",
+    Absender/Empfänger-Filter, Fallback ohne Suffix, Nummernbereich,
+    Bewertungsfälle accept/choice, parseLimitValue.
+  - E2E mit echten Diensten: OCR-Text -> Parser -> Nominatim (de,at,ch)
+    -> "accept" für "Am Hauptbahnhof 1, 45127 Essen";
+    Tankstellen-Suche per Viewbox liefert Treffer.
+  - Tempolimit: OSM-map-Abruf + Filterlogik gegen echte Punkte in Essen
+    simuliert (nächstes highway-Limit 50 in 11-61 m – korrekt);
+    Bahn-Falle (maxspeed an Gleisen) gefunden und ausgeschlossen.
+  - API-Smoke-Tests: Nominatim/OSRM-Matrix/OSRM-Route (Legs, Schritte,
+    Autobahn-Refs A40/A52 erkannt) und Autobahn-API (A40 roadworks/
+    closure) – alle 200 OK mit CORS *.
+  - ID-Audit HTML<->JS ($("...") gegen id="..."): keine fehlenden IDs,
+    keine doppelten statischen IDs.
+  - Server-Smoke-Test: python http.server -> index/sw.js/Manifest = 200.
+
+Nützliche Schnelltests für die Nachfolge-Versionen:
+  - "Beispielroute mit 7 Adressen in Essen laden" -> optimieren -> Route
+    und Ankunftszeiten prüfen.
+  - Foto eines echten Lieferscheins automatisch einlesen lassen.
+  - Demoroute mit Autobahn (z. B. A40) und Verkehr an -> 🚧-Marker?
+  - Navigationsstart ohne GPS erlauben -> Start = erster Stopp; dann GPS
+    an -> Route rechnet ab GPS neu.
+
+================================================================================
+12) WARNUNGEN FÜR DEN NÄCHSTEN ENTWICKLER / DIE NÄCHSTE KI
+================================================================================
+  - Ändere die Datei index.html NICHT über parallele Schreibzugriffe auf
+    dieselbe Datei gleichzeitig (hat einmal zu einer zerrissenen Datei
+    geführt; wurde repariert und getestet). Änderungen nacheinander:
+    patchen -> `node --check` -> erst dann weiter.
+  - Behalte alle Element-IDs stabil (JS hängt stark an $("#...")).
+  - Behalte die Nominatim-Drosselung (~1/s) bei Bulk-Vorgängen.
+  - Keine API-Schlüssel einführen, keine kostenpflichtigen Dienste –
+    der Nutzer will es explizit kostenlos und ohne Account.
+  - UI-Texte auf Deutsch lassen; Toasts mit nächstem Schritt.
+  - Bei Änderungen an localStorage-Schemas: Altstände migrieren statt
+    zu verwerfen (der Nutzer verliert sonst seine laufenden Touren
+    ohne Warnung – vorher im Zweifel bestätigen lassen).
+  - Sicherheit: Alle Nutzereingaben werden mit esc() in HTML/Poptus
+    geschrieben – beim Hinzufügen neuer Ausgaben ebenfalls esc() nutzen.
+  - "Fahren und tippen" bleibt verboten: Änderungsvorschläge immer so
+    bauen, dass die Bedienung während der Fahrt Ein-Tipp-Aktionen sind.
+  - Der Nutzer ist Laie: Erklärungen im Chat einfach halten, Fachbegriffe
+    sparsam, aber ehrlich über Grenzen (z. B. Baustellen nur Autobahn).
+
+================================================================================
+13) GESPRÄCHSVERLAUF IN KÜRZE (WARUM DIE APP SO AUSSIEHT)
+================================================================================
+  Runde 1: Nutzer beschrieb das Google-Maps-Problem (max. 8 Adressen,
+           keine Reihenfolge-Optimierung) und wünschte eine komplette,
+           kostenlose Navigations-App mit Foto-Adressen, Tempo-Anzeige,
+           Baustellen-Erkennung, Haus-Erkennung, minimalistischem Design.
+           -> Version 1 gebaut: Stopps (Suche/Foto-markieren/Liste),
+              Optimierung, Navigation mit Stimme, Autobahn-Baustellen,
+              Kartenlagen, Panik-/Undo-UX, Persistenz.
+  Runde 2: Nutzer bat um automatische Adress-Erkennung ohne Markieren
+           und um die restlichen Google-Maps-Fahrfeatures.
+           -> Auto-OCR mit Parser + Treffer-Bewertung, Tempolimit,
+              Vorfall melden, Unterwegs suchen, ETA teilen, Parkplatz
+              merken, Wegbeschreibung, Abfahrtsplanung, Folgen-Modus,
+              Offline-Karten (Service Worker).
+  Runde 3: Diese Übergabe nach Dropbox (Ordner "/LieferRoute"), damit
+           eine andere KI das Projekt übernehmen kann.
+
+Ende der Übergabe. Viel Erfolg – die App läuft, ist getestet und der
+nächste Schritt ist entweder das Deployment auf einen HTTPS-Host oder
+ein Backlog-Punkt aus Abschnitt 10.
+================================================================================
