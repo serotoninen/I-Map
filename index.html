@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <script>try{var t=localStorage.getItem("lieferroute-theme");var d=t==="dunkel"||(t!=="hell"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);if(d)document.documentElement.setAttribute("data-theme","dark");var mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute("content",d?"#0a0a0a":"#ffffff");}catch(e){}</script>
-<title>I Map – Beste Reihenfolge für alle Adressen</title>
-<meta name="description" content="Kostenlose Routen-App: bis zu 20+ Adressen eingeben oder fotografieren, beste Fahr-Reihenfolge berechnen, navigieren, Baustellen auf Autobahnen sehen.">
+<title>I Map – beste Reihenfolge, fahren mit Google Maps</title>
+<meta name="description" content="Lieferschein-Fotos abfotografieren, Adressen automatisch erkennen, beste Reihenfolge berechnen und in 8er-Partien an Google Maps übergeben.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
@@ -1244,11 +1244,11 @@ function setGpsStatus(ok,text){
 }
 let watchId=null;
 function gpsHelpFor(err){
-  if(!err)return "Standort nicht verfügbar – unten auf „GPS“ tippen, um es erneut zu versuchen.";
-  if(err.code===1)return "Standortzugriff ist blockiert. Am iPhone: Einstellungen → Safari → Websites → Standortzugriff → „Beim Besuch der Websites“ erlauben (bei installierter App: Einstellungen → I Map → Standort). Danach unten auf „GPS“ tippen.";
-  if(err.code===2)return "Standort wird gerade nicht gefunden. Kurz im Freien bleiben und unten auf „GPS“ tippen.";
-  if(err.code===3)return "Standort-Timeout – bitte unten auf „GPS“ tippen und es nochmal versuchen.";
-  return "Standort nicht verfügbar – unten auf „GPS“ tippen, um es erneut zu versuchen.";
+  if(!err)return "Standort nicht verfügbar – oben auf „GPS“ tippen, um es erneut zu versuchen.";
+  if(err.code===1)return "Standortzugriff ist blockiert. Am iPhone: Einstellungen → Safari → Websites → Standortzugriff → „Beim Besuch der Websites“ erlauben (bei installierter App: Einstellungen → I Map → Standort). Danach oben auf „GPS“ tippen.";
+  if(err.code===2)return "Standort wird gerade nicht gefunden. Kurz im Freien bleiben und oben auf „GPS“ tippen.";
+  if(err.code===3)return "Standort-Timeout – bitte oben auf „GPS“ tippen und es nochmal versuchen.";
+  return "Standort nicht verfügbar – oben auf „GPS“ tippen, um es erneut zu versuchen.";
 }
 let gpsErrShown=false,gpsFallbackTimer=null;
 function startGps(force){
