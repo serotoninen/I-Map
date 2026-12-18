@@ -1,4 +1,4 @@
-# 🗺️ I Map – die kostenlose Liefer-Navigation
+#  I Map – die kostenlose Liefer-Navigation
 
 Eine schlanke, minimalistische Web-App fürs Handy (und PC), die genau das Problem löst, das Google Maps für Auslieferungen hat:
 
@@ -9,7 +9,7 @@ Eine schlanke, minimalistische Web-App fürs Handy (und PC), die genau das Probl
 - **Geschwindigkeit immer sichtbar:** Großes GPS-Tempo (im Normalmodus als Badge, in der Navigation oben rechts) plus aktuelle Straße.
 - **Haus finden:** Kartenansicht mit Hausnummern, Satellitenbild, und das Ziel-Gebäude wird orange umrandet, wenn die Kartendaten es kennen. Per Liste aufs Haus-Symbol tippen → Karte zoomt genau auf die Haustür.
 - **Wie Google Maps beim Fahren:** Tempolimit-Schild neben dem Tacho (aus OpenStreetMap, wird rot bei Überschreitung) · Richtungspfeil/Folgemodus in der Navigation · detaillierte Wegbeschreibung mit allen Manövern (antippen = Karte springt dorthin) · Abfahrtszeit planen für exakte Ankunftszeiten · **Vorfall melden** (Baustelle, Sperrung, Stau, Unfall … – Symbol auf der Karte, bei Bedarf Alternativvorschlag) · **Unterwegs suchen** wie „Search along route“: Tankstelle, Raststätte, Parkplatz, Supermarkt, Bäckerei, Restaurant, Werkstatt oder Hotel mit 1 Tipp als nächsten Zwischenstopp einfügen · **ETA teilen** mit Live-Position · **Parkplatz merken** und später „Zum Auto zurück“ navigieren · **Offline-Karten** für die Route speichern (Service Worker + Kartenkacheln auf dem Gerät).
-- **Baustellen erkennen:** Offizielle Meldungen der Autobahn GmbH (Baustellen, Sperrungen, Warnungen) auf den von deiner Route befahrenen Autobahnen werden als 🚧/⛔ auf der Karte markiert. Liegt eine Sperrung direkt auf deiner Route, schlägt die App die graue Alternativroute zum Umfahren vor (1 Tipp auf die Alternativlinie oder den Banner-Button).
+- **Baustellen erkennen:** Offizielle Meldungen der Autobahn GmbH (Baustellen, Sperrungen, Warnungen) auf den von deiner Route befahrenen Autobahnen werden als / auf der Karte markiert. Liegt eine Sperrung direkt auf deiner Route, schlägt die App die graue Alternativroute zum Umfahren vor (1 Tipp auf die Alternativlinie oder den Banner-Button).
 - **100 % kostenlos, ohne Schlüssel/Account:** OpenStreetMap-Karten, OSRM-Routing, Nominatim-Adresssuche und die Autobahn-API sind öffentlich und kostenlos. Keine Werbung, kein Abo.
 
 ## So startest du die App
@@ -51,14 +51,14 @@ Wichtig: `index.html`, `sw.js`, `manifest.webmanifest` und die Icons müssen imm
 
 1. **Stopps sammeln** (alle Wege möglich, mischen erlaubt):
    - Adresse oben eintippen und Vorschlag antippen (genaueste Position).
-   - **📷 „Adressen fotografieren“**: mehrere Fotos auf einmal schießen oder aus der Galerie wählen → die App erkennt die Adresse(n) automatisch und übernimmt sichere Treffer direkt als Stopps. Un­sichere Treffer tippst du zur Auswahl an; nur wenn gar nichts erkannt wird, markierst du die Adresse auf dem Foto von Hand.
-   - **☰ „Liste einfügen“**: Mehrere Adressen als Zeilen einfügen (z. B. aus einer Nachricht kopiert) – die App sucht alle nacheinander.
+   - **Fotos aufnehmen (Mehrfach)**: Knopf öffnet die Kamera – du schießt so viele Fotos hintereinander, wie du willst (jedes landet in der Liste darunter). Einmal **„Alle erkennen“** tippen und die App liest alle Bilder in einem Rutsch. Alternativ mehrere Fotos auf einmal aus der Galerie wählen. Unsichere Treffer tippst du zur Auswahl an; nur wenn gar nichts erkannt wird, markierst du die Adresse auf dem Foto von Hand.
+   - ** „Liste einfügen“**: Mehrere Adressen als Zeilen einfügen (z. B. aus einer Nachricht kopiert) – die App sucht alle nacheinander.
    - **⌖ „Auf Karte tippen“**: Falls eine Adresse nicht gefunden wird, einfach auf der Karte genau auf das Haus tippen.
    - Pro Stopp kannst du eine Notiz hinterlassen (z. B. „Klingel, 2. Etage“, „bei Nachbarin abgeben“).
    - Reihenfolge lässt sich auch von Hand per Ziehen am ⠿-Griff ändern.
-2. **✨ „Beste Reihenfolge berechnen“** tippen. Die Route wird auf der Karte gezeichnet, mit Gesamtzeit, Strecke und Ankunftszeiten. Grau gestrichelte Linie = Alternativroute.
-3. **🧭 „Navigation starten“**: Die App führt dich Stopp für Stopp, sagt Abbiege-Anweisungen an, berechnet bei Abweichung neu und meldet sich mit „Du bist da“. Dort tippst du auf **✓ Geliefert** (oder ⏭ Überspringen) und es geht automatisch weiter zum nächsten Stopp. Der Bildschirm bleibt während der Navigation an. Während der Fahrt gibt es unten vier Zusatz-Knöpfe: 🚧 Vorfall melden, 🔍 Unterwegs suchen (Tankstelle/Parkplatz … als Zwischenstopp), ↗ ETA mit Live-Position teilen und 🅿️ Parkplatz merken. Das Tempolimit steht oben rechts neben dem Tempo; der ◎-Knopf schaltet das Karte-Folgen ein/aus.
-4. Oben links auf ✕ beendest du die Navigation – die Liste bleibt gespeichert.
+2. ** „Beste Reihenfolge berechnen“** tippen. Die Route wird auf der Karte gezeichnet, mit Gesamtzeit, Strecke und Ankunftszeiten. Grau gestrichelte Linie = Alternativroute.
+3. ** „Navigation starten“**: Die App führt dich Stopp für Stopp, sagt Abbiege-Anweisungen an, berechnet bei Abweichung neu und meldet sich mit „Du bist da“. Dort tippst du auf ** Geliefert** (oder ⏭ Überspringen) und es geht automatisch weiter zum nächsten Stopp. Der Bildschirm bleibt während der Navigation an. Während der Fahrt gibt es unten vier Zusatz-Knöpfe:  Vorfall melden,  Unterwegs suchen (Tankstelle/Parkplatz … als Zwischenstopp), ↗ ETA mit Live-Position teilen und  Parkplatz merken. Das Tempolimit steht oben rechts neben dem Tempo; der ◎-Knopf schaltet das Karte-Folgen ein/aus.
+4. Oben links auf  beendest du die Navigation – die Liste bleibt gespeichert.
 
 Nützliche Kleinigkeiten: Duplikate werden erkannt (mit „Trotzdem hinzufügen“ überschreibbar) · **↩** macht Geliefert/Übersprungen rückgängig · Fortschrittsbalken zeigt gelieferte Stopps · **Teilen/Kopieren** schickt die Liste z. B. per WhatsApp weiter · **Google Maps öffnen** übergibt dieselbe Route an Google, falls du es doch einmal dort brauchst · eigene Startadresse (Lager/Zuhause) in den Einstellungen möglich, sonst ist es dein GPS-Standort bzw. der erste Stopp.
 
