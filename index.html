@@ -707,7 +707,7 @@ map.on("mouseleave",()=>map.scrollWheelZoom.disable());
 async function geocode(q,limit=5,opts){
   let url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit="+limit+"&addressdetails=1&polygon_geojson=1&accept-language=de&q="+encodeURIComponent(q);
   if(opts&&opts.countrycodes)url+="&countrycodes="+opts.countrycodes;
-  if(opts&&opts.viewbox)url+="&viewbox="+opts.viewbox+"&bounded=0";
+  if(opts&&opts.viewbox)url+="&viewbox="+opts.viewbox+"&bounded="+(opts.bounded?1:0);
   const res=await fetchJSON(url,{},15000);
   return (res||[]).map(r=>({
     label:r.display_name,
@@ -2204,43 +2204,78 @@ $("ocrAddBtn").addEventListener("click",async()=>{
     try{
       // Saubere Adressen aus dem Text herauslösen – nur diese geocoden (kein Ballast)
       const parsedAll=parseAddressesFromText(text);
-      const attempts=[];
-      (parsedAll||[]).slice(0,4).forEach(p=>attempts.push({q:p.query,p:p}));
+      const plzMain=(parsedAll&&parsedAll[0]&&parsedAll[0].plz)||plzFromText(text);
+      const pAttempts=[];
+      (parsedAll||[]).slice(0,4).forEach(p=>pAttempts.push({q:p.query,p:p}));
       let senderSkipped=parsedAll&&parsedAll.senderSkipped?parsedAll.senderSkipped:0;
       const cleaned=cleanOcrJunk(text);
+      const rawAttempts=[];
       cleaned.split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim())
         .filter(x=>x.length>6&&x.length<90).slice(0,3)
-        .forEach(l=>attempts.push({q:l,p:null}));
+        .forEach(l=>rawAttempts.push({q:l,p:null}));
       const oneLine=cleaned.replace(/\s+/g," ").trim();
-      if(oneLine.length>8&&oneLine.length<200)attempts.push({q:oneLine,p:null});
+      if(oneLine.length>8&&oneLine.length<200)rawAttempts.push({q:oneLine,p:null});
       const seen=new Set(); let found=[]; let loose=[]; let looseUsed=false;
-      for(const a of attempts){
+      async function runParsed(a){
+        // Kaskade: volle Query → ohne Ort → Straße+PLZ, jedes Ergebnis gegengeprüft
+        const qs=parsedQueryVariants(a.p);
+        for(let qi=0;qi<qs.length;qi++){
+          let cands=[];
+          try{cands=await geocode(qs[qi],5);}catch(e){}
+          if(cands.length){
+            const ev=evaluateAutoCandidates(a.p,cands);
+            if(ev.kind==="accept"){found=[ev.cand];return true;}
+            if(ev.kind==="choice"){found=ev.cands;return true;}
+            cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
+          }
+          if(qi<qs.length-1)await sleep(1100); // faire Nominatim-Nutzung
+        }
+        return false;
+      }
+      async function runRaw(a){
+        let cands=[];
+        try{cands=await geocode(a.q,5);}catch(e){}
+        if(cands.length){
+          const ok=cands.filter(r=>lineMatchesResult(a.q,r));
+          if(ok.length){found=ok;return true;}
+        }
+        return false;
+      }
+      //1) Geparste Adressen zuerst (volle Query → ohne Ort → Straße+PLZ)
+      for(const a of pAttempts){
         if(!a.q||a.q.length<5||seen.has(a.q))continue; seen.add(a.q);
         if(isSenderHit(a.q)){senderSkipped++;continue;}
-        if(a.p){
-          // Kaskade: volle Query → ohne Ort → Straße+PLZ, jedes Ergebnis gegengeprüft
-          const qs=parsedQueryVariants(a.p);
-          for(let qi=0;qi<qs.length;qi++){
-            let cands=[];
-            try{cands=await geocode(qs[qi],5);}catch(e){}
-            if(cands.length){
-              const ev=evaluateAutoCandidates(a.p,cands);
-              if(ev.kind==="accept"){found=[ev.cand];break;}
-              if(ev.kind==="choice"){found=ev.cands;break;}
-              cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
-            }
-            if(qi<qs.length-1)await sleep(1100); // faire Nominatim-Nutzung
-          }
-          if(found.length)break;
-        }else{
-          let cands=[];
-          try{cands=await geocode(a.q,5);}catch(e){}
-          if(cands.length){
-            const ok=cands.filter(r=>lineMatchesResult(a.q,r));
-            if(ok.length){found=ok;break;}
+        if(await runParsed(a))break;
+        await sleep(1100); // faire Nominatim-Nutzung
+      }
+      //2) PLZ zuerst: PLZ-Region (fast immer Treffer), dann Straße im Umfeld der PLZ suchen
+      if(!found.length&&plzMain){
+        let p0=(parsedAll&&parsedAll[0])||null;
+        if(!p0||!p0.street){
+          p0=null;
+          for(const a of rawAttempts){
+            const pp=parseAddressesFromText(a.q);
+            if(pp&&pp.length&&pp[0].street){p0=pp[0];break;}
           }
         }
-        await sleep(1100); // faire Nominatim-Nutzung
+        if(p0&&p0.street){
+          if(!p0.plz){p0.plz=plzMain;p0.query=p0.street+" "+(p0.nr?p0.nr+" ":"")+plzMain;}
+          $("ocrStatus").textContent="Nichts gefunden – suche im Umfeld der PLZ "+plzMain+" …";
+          try{
+            const r=await plzFirstSearch(p0,geocode);
+            if(r&&r.kind==="accept")found=[r.cand];
+            else if(r&&r.kind==="choice")found=r.cands;
+          }catch(e){}
+        }
+      }
+      //3) Rohzeilen als letzte Chance
+      if(!found.length){
+        for(const a of rawAttempts){
+          if(!a.q||a.q.length<5||seen.has(a.q))continue; seen.add(a.q);
+          if(isSenderHit(a.q)){senderSkipped++;continue;}
+          if(await runRaw(a))break;
+          await sleep(1100); // faire Nominatim-Nutzung
+        }
       }
       if(!found.length&&loose.length){
         const dedup=new Set();
@@ -2254,7 +2289,7 @@ $("ocrAddBtn").addEventListener("click",async()=>{
       if(!found.length){
         $("ocrError").textContent=senderSkipped
           ?"Das ist die Absender-Adresse – wird bewusst nicht als Stopp übernommen. Meinst du eine andere Adresse, Schreibweise prüfen oder „← Nochmal markieren“."
-          :"Zu dieser Adresse wurde nichts gefunden. Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort) – oder mit „← Nochmal markieren“ neu erkennen.";
+          :"Zu dieser Adresse wurde nichts gefunden."+(plzMain?(" Auch die Suche im Umfeld der PLZ "+plzMain+" blieb erfolglos."):"")+" Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort) – oder mit „← Nochmal markieren“ neu erkennen.";
         $("ocrAddBtn").disabled=false; $("ocrStatus").textContent=""; return;
       }
       const clean=found.filter(r=>!isSenderHit(r.label));
@@ -2303,6 +2338,8 @@ function parseAddressesFromText(text,raw){
       m=lines[j].match(plzReLoose);
       if(m&&m[1]!=="00000")return{plz:m[1],city:m[2].trim()};
     }
+    const g=plzFromText(lines.join("\n")); // PLZ weiter weg (oder nur als eigene Zahl) – trotzdem nutzen
+    if(g)return{plz:g,city:""};
     return null;
   }
   function contextFlags(idx){
@@ -2375,6 +2412,71 @@ function parsedQueryVariants(p){
     qs.push(p.street+" "+p.nr);
   }
   return qs;
+}
+function plzFromText(text){
+  // Robuste PLZ-Suche im erkannten Text: eigene PLZ-Zeile zuerst, dann „PLZ 53819“,
+  // sonst die erste freistehende 5-stellige Zahl (Telefon/Jahr/Datum greifen nicht).
+  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+  for(const l of lines){
+    const m=l.match(/^(?:PLZ|plz|Postleitzahl)?\s*(\d{5})\b/);
+    if(m&&m[1]!=="00000")return m[1];
+  }
+  const m2=String(text||"").match(/\bPLZ\s*(\d{5})\b/i);
+  if(m2&&m2[1]!=="00000")return m2[1];
+  const all=String(text||"").match(/\b(\d{5})\b/g);
+  if(all)for(const c of all)if(c!=="00000")return c;
+  return "";
+}
+function viewboxFromBbox(bb){
+  // bb=[south,north,west,east] → Nominatim viewbox=lon,lat,lon,lat (zwei gegenüberliegende Ecken)
+  if(!bb||bb.length<4||!isFinite(bb[0])||!isFinite(bb[2]))return "";
+  return bb[2]+","+bb[0]+","+bb[3]+","+bb[1];
+}
+async function plzFirstSearch(p,geo,opts){
+  // PLZ zuerst (fast immer ein Treffer), dann die Straße im Umfeld der PLZ suchen.
+  if(!p||!p.street||!p.plz)return null;
+  const pause=(opts&&opts.pause===false)?0:1100;
+  const extra=(opts&&opts.geo)||{};
+  let region=[];
+  if(pause)await sleep(pause);
+  try{region=await geo(p.plz+(p.city?" "+p.city:""),1,extra);}catch(e){}
+  if(!region.length){
+    if(pause)await sleep(pause);
+    try{region=await geo(p.plz,1,extra);}catch(e){}
+  }
+  if(!region.length)return null;
+  const reg=region[0];
+  const vb=viewboxFromBbox(reg.bbox);
+  if(!vb)return null;
+  const qs=[];
+  if(p.nr)qs.push(p.street+" "+p.nr);
+  qs.push(p.street);
+  const loose=[];
+  for(let i=0;i<qs.length;i++){
+    if(pause)await sleep(pause);
+    let cands=[];
+    try{cands=await geo(qs[i],5,Object.assign({viewbox:vb,bounded:true},extra));}catch(e){}
+    if(cands.length){
+      // Im Umfeld der PLZ können beliebige Straßen liegen – nur echte Straßentreffer zählen
+      const withStreet=cands.map(c=>({c,parts:addressMatchParts(p,c.address)})).filter(x=>x.parts.street);
+      if(withStreet.length){
+        const ev=evaluateAutoCandidates(p,withStreet.map(x=>x.c));
+        if(ev.kind==="accept")return{kind:"accept",cand:ev.cand,score:ev.score,region:reg};
+        withStreet.forEach(x=>{if(x.parts.total>=6)loose.push({r:x.c,s:x.parts.total});});
+      }
+    }
+  }
+  if(loose.length){
+    const seen=new Set(),out=[];
+    loose.sort((x,y)=>y.s-x.s);
+    for(const x of loose){
+      const k=x.r.lat.toFixed(4)+","+x.r.lng.toFixed(4);
+      if(!seen.has(k)){seen.add(k);out.push(x.r);}
+      if(out.length>=3)break;
+    }
+    if(out.length)return{kind:"choice",cands:out,region:reg};
+  }
+  return{kind:"none",region:reg};
 }
 function lineMatchesResult(line,r){
   const a=(r&&r.address)||{};
@@ -2539,6 +2641,13 @@ async function autoProcessQueue(){
             ev=evaluateAutoCandidates(parsed,cands);
             if(ev.kind!=="none")break;
             if(qi<qs.length-1&&!autoCancel)await sleep(1100);
+          }
+          if(ev.kind==="none"&&parsed.plz){
+            // PLZ zuerst: Region suchen, dann Straße im Umfeld
+            try{
+              const r=await plzFirstSearch(parsed,geocode,{geo:{countrycodes:"de,at,ch"}});
+              if(r&&r.kind!=="none")ev=r;
+            }catch(e){}
           }
           if(ev.kind==="none"){
             item.addresses.push({parsed,status:"failed"});
