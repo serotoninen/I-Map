@@ -136,6 +136,8 @@ zusammen im selben Ordner bleiben.
   Zeilenrichtung ausgerichtet erkannt. Findet die direkte Suche nichts, wird die
   PLZ aus dem Text zuverlässig gelesen und zuerst die PLZ-Region gesucht, dann die
   Straße genau im Umfeld dieser PLZ – die PLZ ist auf Fotos fast immer sauber erkannt.
+  Auch OCR-Fälle ohne Leerzeichen („Lepperhammer17“, „51766Engelskirchen“) und Straßen
+  ohne klassisches Suffix („…hammer“, „…bach“, „…berg“) werden zuverlässig erkannt.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
