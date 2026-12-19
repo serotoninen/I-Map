@@ -2226,7 +2226,11 @@ $("ocrAddBtn").addEventListener("click",async()=>{
             const ev=evaluateAutoCandidates(a.p,cands);
             if(ev.kind==="accept"){found=[ev.cand];return true;}
             if(ev.kind==="choice"){found=ev.cands;return true;}
-            cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
+            cands.forEach(r=>{
+              const s=addressMatchParts(a.p,r.address).total;
+              const okPlz=!a.p.plz||String((r.address||{}).postcode||"")===String(a.p.plz);
+              if(okPlz&&s>=6)loose.push({r,s});
+            });
           }
           if(qi<qs.length-1)await sleep(1100); // faire Nominatim-Nutzung
         }
@@ -2354,7 +2358,8 @@ function parseAddressesFromText(text,raw){
   }
   const out=[]; const seen=new Set();
   function pushCand(street,nr,idx){
-    street=String(street||"").trim().replace(/[:.,;]+$/,"").trim();
+    street=String(street||"").trim().replace(/[:.,;]+$/,"").trim()
+      .replace(/([a-zäöüß])([A-ZÄÖÜ])/g,"$1 $2"); // OCR hängt Wörter oft zusammen: „AlteLandstr“ → „Alte Landstr“
     nr=String(nr||"").replace(/\s+/g,"").trim();
     if(!street||!nr)return;
     const plz=findPlzAround(idx);
@@ -2395,7 +2400,10 @@ function addressMatchParts(p,a){
   const parts={total:0,street:false,num:false,plz:false};
   if(!a)return parts;
   const road=normMatch(a.road||""),ps=normMatch(p.street||"");
-  if(road&&ps&&(road===ps||ps.includes(road)||road.includes(ps))){parts.street=true;parts.total+=3;}
+  const roadC=road.replace(/ /g,""),psC=ps.replace(/ /g,"");
+  const streetOk=road&&ps&&(road===ps||ps.includes(road)||road.includes(ps)
+    ||(roadC.length>4&&psC.length>4&&(roadC.includes(psC)||psC.includes(roadC))));
+  if(streetOk){parts.street=true;parts.total+=3;}
   const hn=String(a.house_number||"").replace(/\s/g,"").toLowerCase();
   const pn=String(p.nr||"").replace(/\s/g,"").toLowerCase();
   const pnFirst=pn.split("-")[0];
@@ -2465,7 +2473,7 @@ async function plzFirstSearch(p,geo,opts){
       if(withStreet.length){
         const ev=evaluateAutoCandidates(p,withStreet.map(x=>x.c));
         if(ev.kind==="accept")return{kind:"accept",cand:ev.cand,score:ev.score,region:reg};
-        withStreet.forEach(x=>{if(x.parts.total>=6)loose.push({r:x.c,s:x.parts.total});});
+        withStreet.forEach(x=>{if(x.parts.total>=6&&x.parts.plz)loose.push({r:x.c,s:x.parts.total});});
       }
     }
   }
@@ -2494,7 +2502,13 @@ function lineMatchesResult(line,r){
 }
 function evaluateAutoCandidates(parsed,cands){
   if(!cands||!cands.length)return{kind:"none"};
-  const scored=cands.map((c,i)=>{const parts=addressMatchParts(parsed,c.address);return{cand:c,idx:i,parts};})
+  // Harte Filter: Die PLZ steht fast immer im Foto-Text – fremde Städte/PLZ gar nicht
+  // erst anbieten. Und bei erkannter Straße nur echte Straßentreffer (kein Stadtlevel).
+  let pool=cands;
+  if(parsed.plz)pool=pool.filter(c=>{const a=c.address||{};return a.postcode!=null&&String(a.postcode)===String(parsed.plz);});
+  if(parsed.street)pool=pool.filter(c=>addressMatchParts(parsed,c.address).street);
+  if(!pool.length)return{kind:"none"};
+  const scored=pool.map((c,i)=>{const parts=addressMatchParts(parsed,c.address);return{cand:c,idx:i,parts};})
     .sort((x,y)=>y.parts.total-x.parts.total);
   const best=scored[0],second=scored[1];
   const bestSure=best.parts.street&&best.parts.num;
@@ -2516,7 +2530,10 @@ function evaluateAutoCandidates(parsed,cands){
     }
     if(clustered)return{kind:"accept",cand:best.cand,score:best.parts.total};
   }
-  return{kind:"choice",cands:scored.slice(0,3).map(s2=>s2.cand)};
+  // Zur Auswahl nur Kandidaten mit Mindestpunktzahl – sonst lieber „nicht gefunden“.
+  const eligible=scored.filter(x=>x.parts.total>=4);
+  if(!eligible.length)return{kind:"none"};
+  return{kind:"choice",cands:eligible.slice(0,3).map(s2=>s2.cand)};
 }
 let autoResults=[],autoCancel=false,autoRunning=false;
 function renderAutoList(){
