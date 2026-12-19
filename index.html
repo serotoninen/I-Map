@@ -2318,9 +2318,12 @@ function normMatch(s){
 }
 function parseAddressesFromText(text,raw){
   text=cleanOcrJunk(text);
-  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
-  const suffix="(?:straße|strasse|str\\.|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)";
-  const suffixEnd=/(?:straße|strasse|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)\.?$/i;
+  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean)
+    // OCR oft ohne Leerzeichen: „Lepperhammer17“ → „Lepperhammer 17“, „51766Engelskirchen“ → „51766 Engelskirchen“
+    .map(l=>l.replace(/^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß]{2,})(\d{1,5}[a-z]?)$/,"$1 $2")
+             .replace(/^(\d{5})([A-ZÄÖÜ][A-Za-zÄÖÜäöüß].*)$/,"$1 $2"));
+  const suffix="(?:straße|strasse|str\\.|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile)";
+  const suffixEnd=/(?:straße|strasse|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile)\.?$/i;
   const nrPat="\\d{1,5}\\s*(?:[-–]\\s*\\d{1,5})?\\s*[a-zA-Z]?";
   const streetRe=new RegExp("((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,2}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")\\s*("+nrPat+")","i");
   const prefixRe=new RegExp("\\b((?:am|an der|an dem|zum|zur|im|in der|auf dem|vor dem)\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+(?:\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+){0,2})\\s+("+nrPat+")","i");
@@ -2418,12 +2421,12 @@ function plzFromText(text){
   // sonst die erste freistehende 5-stellige Zahl (Telefon/Jahr/Datum greifen nicht).
   const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
   for(const l of lines){
-    const m=l.match(/^(?:PLZ|plz|Postleitzahl)?\s*(\d{5})\b/);
+    const m=l.match(/^(?:PLZ|plz|Postleitzahl)?\s*(\d{5})(?![0-9])/);
     if(m&&m[1]!=="00000")return m[1];
   }
-  const m2=String(text||"").match(/\bPLZ\s*(\d{5})\b/i);
+  const m2=String(text||"").match(/\bPLZ\s*(\d{5})(?![0-9])/i);
   if(m2&&m2[1]!=="00000")return m2[1];
-  const all=String(text||"").match(/\b(\d{5})\b/g);
+  const all=String(text||"").match(/(?<!\d)(\d{5})(?![0-9])/g);
   if(all)for(const c of all)if(c!=="00000")return c;
   return "";
 }
