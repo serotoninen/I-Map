@@ -133,7 +133,9 @@ zusammen im selben Ordner bleiben.
   lässt sich jetzt verschieben, an den Ecken ziehen und mit Vergrößern/Verkleinern
   anpassen – dabei kam ein alter Fehler im Zieh-Fluss heraus (die gezogene Markierung
   wurde nie gespeichert) und ist behoben. Schräg stehende Etiketten werden an ihrer
-  Zeilenrichtung ausgerichtet erkannt.
+  Zeilenrichtung ausgerichtet erkannt. Findet die direkte Suche nichts, wird die
+  PLZ aus dem Text zuverlässig gelesen und zuerst die PLZ-Region gesucht, dann die
+  Straße genau im Umfeld dieser PLZ – die PLZ ist auf Fotos fast immer sauber erkannt.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
