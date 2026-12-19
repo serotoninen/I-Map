@@ -63,17 +63,17 @@ input,textarea{transition:border-color .18s ease,box-shadow .18s ease,background
 
 /* ---------- Fortschritts-Chip ---------- */
 #stageChip{
-  position:fixed;z-index:2900;top:calc(74px + env(safe-area-inset-top));left:50%;
+  position:fixed;z-index:2900;top:calc(92px + env(safe-area-inset-top));left:50%;
   transform:translate(-50%,-8px);display:flex;gap:12px;align-items:center;
   max-width:min(420px,calc(100vw - 32px));
-  background:var(--toastbg);color:var(--toastfg);
+  background:#ffffff;color:#0b0b0b;border:1px solid rgba(0,0,0,.12);
   border-radius:999px;padding:9px 9px 9px 17px;font-size:13px;font-weight:700;
-  box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:0;pointer-events:none;
+  box-shadow:0 14px 36px rgba(0,0,0,.30);opacity:0;pointer-events:none;
   transition:opacity .22s ease,transform .22s var(--ease);
 }
 #stageChip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #stageChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#stageChip button{flex:0 0 auto;background:rgba(255,255,255,.16);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:800;color:inherit}
+#stageChip button{flex:0 0 auto;background:#0b0b0b;color:#fff;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:800}
 
 /* ---------- Panel = die ganze Seite ---------- */
 .panel{
@@ -89,7 +89,7 @@ input,textarea{transition:border-color .18s ease,box-shadow .18s ease,background
 
 /* ---------- Kopfzeile ---------- */
 .apphead{
-  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:960;display:flex;align-items:center;gap:12px;
   padding:14px 16px 13px;background:var(--bg);border-bottom:1px solid var(--line);
   padding-top:calc(14px + env(safe-area-inset-top));
 }
@@ -113,10 +113,10 @@ input,textarea{transition:border-color .18s ease,box-shadow .18s ease,background
 #map{position:absolute;inset:0;background:#0e0e0e}
 .leaflet-container{font:inherit;background:#0e0e0e}
 .maptag{
-  position:absolute;z-index:500;left:10px;top:10px;pointer-events:none;
-  background:rgba(10,10,10,.78);color:#f5f5f4;font-size:11px;font-weight:700;
+  position:absolute;z-index:900;left:10px;bottom:26px;top:auto;pointer-events:none;
+  background:rgba(255,255,255,.94);color:#0b0b0b;font-size:11px;font-weight:700;
   letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.14);
+  border:1px solid rgba(0,0,0,.12);
 }
 .leaflet-control-attribution{background:rgba(10,10,10,.72)!important;color:#9a9a9a!important;font-size:10px!important}
 .leaflet-control-attribution a{color:#c9c9c9!important}
@@ -138,7 +138,7 @@ input,textarea{transition:border-color .18s ease,box-shadow .18s ease,background
 .suggest{
   position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--bg);
   border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.13);
-  overflow:hidden;z-index:50;animation:suggestIn .2s var(--ease) both;
+  overflow:hidden;z-index:980;animation:suggestIn .2s var(--ease) both;
 }
 @keyframes suggestIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .suggest button{display:flex;gap:10px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line2);align-items:flex-start}
@@ -382,7 +382,6 @@ textarea.ta:focus{border-color:var(--accent)}
 [data-theme="dark"] .delivered .stop .num{background:var(--green);color:#fff}
 [data-theme="dark"] .delivered .stopaddr{text-decoration-color:rgba(245,245,244,.3)}
 [data-theme="dark"] .routeutil{box-shadow:0 10px 26px rgba(242,98,31,.22)}
-[data-theme="dark"] #stageChip button{background:rgba(0,0,0,.14)}
 [data-theme="dark"] .hintchip{border-color:rgba(242,98,31,.3)}
 [data-theme="dark"] .xbtn{border-color:#242424}
 [data-theme="dark"] .handle{color:#57534e}
@@ -462,7 +461,7 @@ textarea.ta:focus{border-color:var(--accent)}
   </details>
 
   <details class="settings">
-    <summary><span class="ico"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Einstellungen &amp; Startpunkt</summary>
+    <summary><span class="ico"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Einstellungen, Startpunkt &amp; Absender</summary>
     <div class="setbody">
       <div class="setrow"><div class="grow"><b>Route berechnen nach</b><small>„Schnellste“ spart Zeit, „Kürzeste“ spart Kilometer.</small></div></div>
       <div class="seg" id="modeSeg">
@@ -482,6 +481,14 @@ textarea.ta:focus{border-color:var(--accent)}
           <div class="suggest" id="startResults" style="display:none"></div>
         </div>
         <div class="startcurrent" id="startCurrent">Aktuell: GPS-Standort (sobald verfügbar), sonst erster Stopp.</div>
+      </div>
+      <div class="setrow" style="display:block">
+        <b>Absender-Adresse</b><br>
+        <small style="margin:6px 0 9px">Die Adresse, die auf deinen Etiketten als Absender steht. Die App erkennt sie bei Foto und Liste – auch wenn drumherum viel anderer Text steht – und nimmt sie nie als Stopp. So wird nie die falsche Adresse geliefert. Wird sofort gespeichert.</small>
+        <div class="startbox">
+          <input id="senderInput" type="search" autocomplete="off" placeholder="z. B. Spedition Muster, Hauptstr. 5, 45127 Essen">
+        </div>
+        <div class="startcurrent" id="senderCurrent">Noch kein Absender hinterlegt.</div>
       </div>
       <div class="setrow danger"><div class="grow"><b>Alle Adressen löschen</b><small>Leert Stopp-Liste und übergebene Stopps.</small></div>
         <button id="clearAllBtn" type="button">Löschen</button></div>
@@ -571,7 +578,7 @@ textarea.ta:focus{border-color:var(--accent)}
   <div class="sheet">
     <button class="xbtn" id="closeAutoBtn" type="button" aria-label="Schließen"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <h2><span class="ico"><svg class="btnico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" y1="12" x2="21" y2="12"/></svg></span> Automatische Adress-Erkennung</h2>
-    <p class="sub">Die App liest jedes Foto selbst, findet die Adresse(n) darauf und fügt sie direkt als Stopps hinzu – ganz ohne Markieren. Un­sichere Fotos kannst du danach per Knopfdruck doch noch von Hand markieren. Alle übernommenen Adressen findest du in deiner Stopp-Liste (dort jederzeit löschbar).</p>
+    <p class="sub">Die App liest jedes Foto selbst, findet die Adresse(n) darauf und fügt sie direkt als Stopps hinzu – ganz ohne Markieren. Un­sichere Fotos kannst du danach per Knopfdruck doch noch von Hand markieren. Alle übernommenen Adressen findest du in deiner Stopp-Liste (dort jederzeit löschbar). Dein hinterlegter Absender wird dabei nie übernommen.</p>
     <div class="progressbar show" id="autoProgressWrap"><i id="autoBar"></i></div>
     <div class="ocrstatus" id="autoStatus">Starte …</div>
     <div id="autoList"></div>
@@ -637,6 +644,7 @@ window._appToast=toast;
 /* ============== Zustand ============== */
 let stops=[];                 // {id,label,lat,lng,note,state:'open'|'done',handedAt,polygon,bbox,legDist,legDur,eta}
 let customStart=null;         // {lat,lng,label}
+let senderAddr="",senderNorm="",senderParts=[]; // Absender-Adresse aus den Einstellungen (Filter)
 let gps=null;                 // {lat,lng,acc,ts}
 let lastFixByCalc=null;
 let settings={mode:"fastest"};
@@ -648,16 +656,18 @@ function saveState(){
     let poly=null;
     try{ if(s.polygon&&JSON.stringify(s.polygon).length<25000)poly=s.polygon; }catch(e){}
     return{id:s.id,label:s.label,lat:s.lat,lng:s.lng,note:s.note||"",state:s.state,handedAt:s.handedAt||null,polygon:poly,bbox:s.bbox||null};
-  }),customStart,settings})); }catch(e){}
+  }),customStart,sender:senderAddr,settings})); }catch(e){}
 }
 function loadState(){
   try{ const raw=localStorage.getItem("lieferroute-v1"); if(!raw)return; const d=JSON.parse(raw);
     if(Array.isArray(d.stops))stops=d.stops.filter(s=>isFinite(s.lat)&&isFinite(s.lng));
     if(d.customStart&&isFinite(d.customStart.lat))customStart=d.customStart;
+    if(d.sender)senderAddr=String(d.sender);
     if(d.settings)settings=Object.assign(settings,d.settings);
   }catch(e){}
 }
 loadState();
+rebuildSenderIndex();
 
 /* ============== Karte ============== */
 if(!window.L){ toast("Karten-Bibliothek (Leaflet) nicht geladen – bitte Internet prüfen und Seite neu laden."); return; }
@@ -767,11 +777,82 @@ async function addByQuery(q){
 }
 $("addBtn").addEventListener("click",()=>{ const q=$("searchInput").value.trim(); if(!q)return; const last=mainSearch.getLast(); if(last.length)mainSearch.hide(),addStop({label:last[0].label,short:last[0].short,lat:last[0].lat,lng:last[0].lng,polygon:last[0].polygon,bbox:last[0].bbox}),$("searchInput").value=""; else addByQuery(q); });
 
+/* ============== Absender-Adresse: Filter gegen die falsche Stopp-Adresse ============== */
+function rebuildSenderIndex(){
+  senderAddr=(senderAddr||"").trim();
+  senderNorm=normMatch(senderAddr);
+  senderParts=[];
+  if(senderAddr.length<5)return;
+  try{
+    parseAddressesFromText(senderAddr,true).forEach(p=>{
+      const st=normMatch(p.street).replace(/ /g,"");
+      const nums=String(p.nr||"").match(/\d+/g)||[];
+      if(st&&nums.length)senderParts.push({street:st,nr:nums[0],set:nums,plz:p.plz||""});
+    });
+  }catch(e){}
+}
+function isSenderParts(street,nr,plz){
+  if(!senderParts.length)return false;
+  const cs=normMatch(street).replace(/ /g,"");
+  const cn=String(nr||"").split(/[^\d]/)[0]||"";
+  if(!cs||!cn)return false;
+  for(const sp of senderParts){
+    const nums=sp.set&&sp.set.length?sp.set:[sp.nr];
+    if(nums.indexOf(cn)<0)continue;
+    if(!(sp.street===cs||(sp.street.length>4&&cs.length>4&&(sp.street.includes(cs)||cs.includes(sp.street)))))continue;
+    if(sp.plz&&plz&&sp.plz!==plz)continue; // gleiche Straße/Nr, aber andere PLZ -> kein Absender
+    return true;
+  }
+  return false;
+}
+function isSenderHit(label,rawText){
+  if(!senderAddr||senderNorm.length<5)return false;
+  const t1=normMatch(label||"");
+  if(t1&&t1.includes(senderNorm))return true; // kompletter Absender-Text im Label
+  if(rawText){const t2=normMatch(rawText);if(t2&&t2.includes(senderNorm))return true;} // wörtlich im erkannten Text
+  const texts=[label,rawText].filter(t=>t&&t.length>3);
+  for(const t of texts){
+    try{
+      const ps=parseAddressesFromText(t,true);
+      if(ps&&ps.some(p=>isSenderParts(p.street,p.nr,p.plz)))return true;
+    }catch(e){}
+  }
+  return false;
+}
+function updateSenderLabel(){
+  const el=$("senderCurrent"); if(!el)return;
+  if(senderAddr){
+    el.innerHTML='Gespeichert: <b>'+esc(senderAddr)+'</b> <button type="button" id="senderClearBtn">Entfernen</button>';
+    const b=$("senderClearBtn");
+    if(b)b.addEventListener("click",()=>{senderAddr="";$("senderInput").value="";rebuildSenderIndex();updateSenderLabel();saveState();toast("Absender-Adresse entfernt – keine Filterung mehr.");});
+  }else{
+    el.textContent="Noch kein Absender hinterlegt. Steht auf deinen Etiketten ein Absender, trag ihn hier ein – die App nimmt diese Adresse nie als Stopp.";
+  }
+}
+$("senderInput").value=senderAddr;
+updateSenderLabel();
+let senderSaveTimer=null;
+$("senderInput").addEventListener("input",()=>{
+  clearTimeout(senderSaveTimer);
+  senderSaveTimer=setTimeout(()=>{
+    const v=$("senderInput").value.trim();
+    if(v===senderAddr)return;
+    senderAddr=v; rebuildSenderIndex(); updateSenderLabel(); saveState();
+    if(senderAddr.length>=5)toast("Absender gespeichert – wird nie als Stopp übernommen.");
+    else if(!senderAddr)toast("Absender-Adresse entfernt.");
+  },700);
+});
+
 /* ============== Stopps verwalten ============== */
 function isOpen(s){return s.state==="open";}
 function openStops(){return stops.filter(isOpen);}
 function addStop(o){
   if(!isFinite(o.lat)||!isFinite(o.lng))return;
+  // Absender-Adresse wird nie als Stopp übernommen (Ausdrücklich: "Trotzdem")
+  if(!o.skipSenderCheck&&isSenderHit(o.label)){
+    toast("Das ist die Absender-Adresse – nicht als Stopp hinzugefügt.",{label:"Trotzdem hinzufügen",fn:()=>addStop(Object.assign({},o,{force:true,skipSenderCheck:true}))});
+    return;
+  }
   // Duplikat erkennen (gleiche Adresse innerhalb ~25 m)
   const dup=stops.find(s=>hav(s.lat,s.lng,o.lat,o.lng)<25 && isOpen(s));
   if(dup&&!o.force){ toast("Diese Adresse steht schon auf deiner Liste.",{label:"Trotzdem hinzufügen",fn:()=>addStop(Object.assign({},o,{force:true}))}); return; }
@@ -1389,19 +1470,23 @@ $("pasteAddBtn").addEventListener("click",async()=>{
   if(!lines.length){toast("Keine Zeilen gefunden.");return;}
   const btn=$("pasteAddBtn"); btn.disabled=true;
   const wrap=$("pasteProgressWrap"),bar=$("pasteBar"); wrap.classList.add("show");
-  let ok=0; const fails=[];
+  let ok=0; const fails=[]; let senderSkipped=0;
   for(let i=0;i<lines.length;i++){
     $("pasteStatus").textContent="Suche "+(i+1)+" von "+lines.length+": "+lines[i].slice(0,55);
     bar.style.width=Math.round((i)/lines.length*100)+"%";
+    if(isSenderHit(lines[i])){senderSkipped++;continue;}
     try{
       const r=await geocode(lines[i],1);
-      if(r.length){addStop({label:r[0].label,short:r[0].short,lat:r[0].lat,lng:r[0].lng,polygon:r[0].polygon,bbox:r[0].bbox,note:lines[i]!==r[0].label?lines[i]:"",force:true});ok++;}
+      if(r.length){
+        if(isSenderHit(r[0].label))senderSkipped++;
+        else{addStop({label:r[0].label,short:r[0].short,lat:r[0].lat,lng:r[0].lng,polygon:r[0].polygon,bbox:r[0].bbox,note:lines[i]!==r[0].label?lines[i]:"",force:true});ok++;}
+      }
       else fails.push(lines[i]);
     }catch(e){fails.push(lines[i]);}
     if(i<lines.length-1)await sleep(1100); // Nominatim fair-use
   }
   bar.style.width="100%";
-  $("pasteStatus").textContent=ok+" Adressen hinzugefügt"+(fails.length?(", "+fails.length+" nicht gefunden"):"")+".";
+  $("pasteStatus").textContent=ok+" Adressen hinzugefügt"+(senderSkipped?(", "+senderSkipped+" Absender übersprungen"):"")+(fails.length?(", "+fails.length+" nicht gefunden"):"")+".";
   $("pasteErrors").innerHTML=fails.map(f=>"<div>Nicht gefunden: "+esc(f)+" <span style='color:#98a2b3'>(Schreibweise prüfen oder über Karte tippen)</span></div>").join("");
   btn.disabled=false;
   if(ok){setTimeout(()=>{
@@ -1643,6 +1728,7 @@ async function runOcr(full){
     $("ocrResultWrap").style.display="block";
     $("ocrButtons").style.display="none";
     status.textContent="✓ Erkannt. Bitte Adresse prüfen und dann auf „Hinzufügen“ tippen.";
+    if(isSenderHit("",text))status.textContent+=" Absender-Adresse erkannt – die wird nicht übernommen.";
     $("ocrTextArea").focus();
   }catch(err){
     status.textContent="";
@@ -1688,17 +1774,25 @@ $("ocrAddBtn").addEventListener("click",async()=>{
     try{
       const oneLine=text.replace(/\s+/g," ");
       const guesses=[oneLine,...text.split("\n").map(x=>x.trim()).filter(x=>x.length>3)];
-      const seen=new Set(); let found=[];
+      const seen=new Set(); let found=[]; let senderSkipped=0;
       for(const g of guesses){
         if(seen.has(g)||g.length<5)continue; seen.add(g);
+        if(isSenderHit(g)){senderSkipped++;continue;}
         try{ found=await geocode(g,5); if(found.length)break; }catch(e){}
         await sleep(300);
       }
       if(!found.length){
-        $("ocrError").textContent="Zu dieser Adresse wurde nichts gefunden. Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort) – oder mit „← Nochmal markieren“ neu erkennen.";
+        $("ocrError").textContent=senderSkipped
+          ?"Das ist die Absender-Adresse – wird bewusst nicht als Stopp übernommen. Meinst du eine andere Adresse, Schreibweise prüfen oder „← Nochmal markieren“."
+          :"Zu dieser Adresse wurde nichts gefunden. Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort) – oder mit „← Nochmal markieren“ neu erkennen.";
         $("ocrAddBtn").disabled=false; $("ocrStatus").textContent=""; return;
       }
-      renderOcrCandidates(found);
+      const clean=found.filter(r=>!isSenderHit(r.label));
+      if(!clean.length){
+        $("ocrError").textContent="Das ist die Absender-Adresse – wird bewusst nicht als Stopp übernommen.";
+        $("ocrAddBtn").disabled=false; $("ocrStatus").textContent=""; return;
+      }
+      renderOcrCandidates(clean);
       $("ocrStatus").textContent="Bitte den richtigen Treffer antippen und dann noch einmal auf „Hinzufügen“ tippen.";
     }catch(e){ $("ocrError").textContent="Suche gerade nicht möglich (Internet?)."; }
     $("ocrAddBtn").disabled=false; return;
@@ -1715,7 +1809,7 @@ function normMatch(s){
   return String(s||"").toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
     .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 }
-function parseAddressesFromText(text){
+function parseAddressesFromText(text,raw){
   const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
   const suffix="(?:straße|strasse|str\\.|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)";
   const nrPat="\\d{1,5}\\s*(?:[-–]\\s*\\d{1,5})?\\s*[a-zA-Z]?";
@@ -1749,7 +1843,8 @@ function parseAddressesFromText(text){
     if(seen.has(key))return; seen.add(key);
     const flags=contextFlags(idx);
     const query=street+" "+nr+(plz?(" "+plz.plz+" "+plz.city):"");
-    out.push({street,nr,plz:plz?plz.plz:"",city:plz?plz.city:"",query,sender:flags.sender,recipient:flags.recipient,score:3+(plz?3:0)+(plz?1:0)+(flags.recipient?1:0)});
+    const cfg=isSenderParts(street,nr,plz?plz.plz:"")||(senderNorm&&senderNorm.length>=5&&normMatch(query).includes(senderNorm));
+    out.push({street,nr,plz:plz?plz.plz:"",city:plz?plz.city:"",query,sender:flags.sender,cfgSender:!!cfg,recipient:flags.recipient,score:3+(plz?3:0)+(plz?1:0)+(flags.recipient?1:0)});
   }
   lines.forEach((line,i)=>{
     let m=line.match(streetRe);
@@ -1759,8 +1854,14 @@ function parseAddressesFromText(text){
     m=line.match(plainRe);
     if(m&&findPlzAround(i)&&/[A-ZÄÖÜ]/.test(m[1]))pushCand(m[1],m[2],i);
   });
-  const nonSender=out.filter(c=>!c.sender);
-  return nonSender.length?nonSender:out;
+  if(raw)return out;
+  const hasCfg=senderAddr&&senderNorm.length>=5;
+  const base=hasCfg?out.filter(c=>!c.cfgSender):out;
+  if(hasCfg&&out.length&&!base.length){const a=[];a.onlySender=true;return a;} // nur Absender erkannt
+  const nonSender=base.filter(c=>!c.sender);
+  const res=nonSender.length?nonSender:base;
+  if(hasCfg&&out.length-base.length)res.senderSkipped=out.length-base.length;
+  return res;
 }
 function addressMatchParts(p,a){
   const parts={total:0,street:false,num:false,plz:false};
@@ -1813,6 +1914,7 @@ function renderAutoList(){
     (it.addresses||[]).forEach((a,j)=>{
       if(a.status==="added")addrHtml+=`<div class="autostat" style="margin-top:6px"><span class="ok">✓ Hinzugefügt:</span> ${esc(a.cand?(a.cand.short||a.cand.label.split(",")[0]):a.parsed.query)}</div>`;
       else if(a.status==="dup")addrHtml+=`<div class="autostat" style="margin-top:6px"><span class="warn">Schon auf deiner Liste:</span> ${esc(a.parsed.query)}</div>`;
+      else if(a.status==="sender")addrHtml+=`<div class="autostat" style="margin-top:6px"><span class="warn">Absender-Adresse – übersprungen:</span> ${esc(a.parsed.query)}</div>`;
       else if(a.status==="choice"){
         addrHtml+=`<div class="autostat" style="margin-top:7px"><span class="warn">Mehrere Treffer für „${esc(a.parsed.query)}“ – bitte richtigen antippen:</span></div>`;
         (a.cands||[]).forEach((c,k)=>{addrHtml+=`<button type="button" class="autocand" data-cand-photo="${i}" data-cand-addr="${j}" data-cand-idx="${k}"><svg class="" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> <b>${esc(c.short||c.label.split(",")[0])}</b><br><span style="color:#667085">${esc(c.label)}</span></button>`;});
@@ -1886,14 +1988,20 @@ async function autoProcessQueue(){
         if(m.status==="recognizing text"&&m.progress!=null)setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Erkennung "+Math.round(m.progress*100)+"%");
       });
       if(autoCancel){item.status="failed";item.detail="Abgebrochen.";continue;}
-      const parsedList=parseAddressesFromText(text).slice(0,8);
+      const parsedAll=parseAddressesFromText(text);
+      const parsedList=parsedAll.slice(0,8);
       if(!parsedList.length){
-        item.status="failed"; item.detail="Keine Adresse sicher erkannt. Markieren geht per Knopfdruck unten.";
-        failedPhotos++;
+        if(parsedAll.onlySender){
+          item.status="done"; item.detail="Nur die Absender-Adresse erkannt – bewusst übersprungen.";
+        }else{
+          item.status="failed"; item.detail="Keine Adresse sicher erkannt. Markieren geht per Knopfdruck unten.";
+          failedPhotos++;
+        }
       }else{
         item.addresses=[];
         for(const parsed of parsedList){
           if(autoCancel)break;
+          if(parsed.cfgSender){item.addresses.push({parsed,status:"sender"});continue;}
           item.detail="Suche auf der Karte: "+parsed.query;
           renderAutoList();
           setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Suche: "+parsed.query.slice(0,45));
@@ -1908,6 +2016,7 @@ async function autoProcessQueue(){
             item.addresses.push({parsed,status:"choice",cands:ev.cands});
           }else{
             const cand=ev.cand;
+            if(isSenderHit(cand.label)){item.addresses.push({parsed,status:"sender",cand});continue;}
             if(openStops().some(s=>hav(s.lat,s.lng,cand.lat,cand.lng)<25)){
               item.addresses.push({parsed,status:"dup",cand});
             }else{
@@ -1919,9 +2028,10 @@ async function autoProcessQueue(){
           renderAutoList();
         }
         const anyAdded=item.addresses.some(a=>a.status==="added");
-        item.status=anyAdded?"done":"failed";
-        item.detail=anyAdded?"Erledigt ✓":"Keine eindeutige Adresse – bitte Auswahl treffen oder markieren.";
-        if(!anyAdded)failedPhotos++;
+        const anySender=item.addresses.length&&item.addresses.every(a=>a.status==="sender");
+        if(anyAdded){item.status="done";item.detail="Erledigt ✓";}
+        else if(anySender){item.status="done";item.detail="Nur Absender-Adressen erkannt – bewusst übersprungen.";}
+        else{item.status="failed";item.detail="Keine eindeutige Adresse – bitte Auswahl treffen oder markieren.";failedPhotos++;}
       }
     }catch(err){
       item.status="failed";
@@ -1933,7 +2043,9 @@ async function autoProcessQueue(){
   }
   autoRunning=false;
   $("autoBar").style.width="100%";
-  $("autoStatus").textContent="Fertig: "+addedTotal+" Adresse(n) automatisch hinzugefügt"+(failedPhotos?(", "+failedPhotos+" Foto(s) bitte unten prüfen/markieren"):"")+".";
+  let senderTotal=0;
+  autoResults.forEach(it=>{(it.addresses||[]).forEach(a=>{if(a.status==="sender")senderTotal++;});});
+  $("autoStatus").textContent="Fertig: "+addedTotal+" Adresse(n) automatisch hinzugefügt"+(senderTotal?(", "+senderTotal+" Absender-Treffer übersprungen"):"")+(failedPhotos?(", "+failedPhotos+" Foto(s) bitte unten prüfen/markieren"):"")+".";
   renderAutoList();
   if(addedTotal)toast(addedTotal+" Adresse(n) automatisch erkannt und hinzugefügt.");
   else if(!window.Tesseract)toast("Foto-Erkennung braucht Internet (Bibliothek wird geladen).");
