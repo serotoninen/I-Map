@@ -1,6 +1,7 @@
 /* I Map Service Worker (vormals LieferRoute): App-Shell + Kartenkacheln offline verfügbar halten.
    Nur statische Dateien/Karten werden gecacht – keine Adress- oder Routing-Anfragen. */
-const CACHE = "imap-v8";
+const CACHE = "imap-v9";
+const MODEL_CACHE = "imap-models"; // OCR-Modell (~13 MB) überlebt Version-Wechsel
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const TILE_HOSTS = ["tile.openstreetmap.org", "arcgisonline.com"];
 
@@ -17,7 +18,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && k !== MODEL_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -27,6 +28,20 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
+
+  if (url.pathname.indexOf("/ocr-models/") > -1) {
+    // OCR-Modell: einmal laden, dann dauerhaft aus dem Cache (unveränderlich)
+    event.respondWith(
+      caches.open(MODEL_CACHE).then(async (cache) => {
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res && res.status === 200) cache.put(req, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
 
   const isTile = TILE_HOSTS.some((h) => url.hostname.endsWith(h));
   if (isTile) {
