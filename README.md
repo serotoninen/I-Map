@@ -123,13 +123,25 @@ zusammen im selben Ordner bleiben.
   gerade gedreht und auf die Inhaltsregion zugeschnitten; die Kartensuche versucht die
   Adresse zusätzlich ohne den (möglicherweise falsch gelesenen) Ort und mit reiner
   Straße+PLZ, bevor sie aufgibt. Im Zweifel bleibt die Hand-Markierung als Fallback.
+- **Foto-Erkennung (Runde 10):** Statt Tesseract liest jetzt PaddleOCR (PP-OCRv5,
+  lateinisches Modell, Umlaute/ß inklusive) direkt auf dem Gerät: erst die Textflächen
+  suchen, dann jede Zeile einzeln hochauflöst erkennen – nach demselben Prinzip wie
+  Apples Texterkennung. Die Modelle (~13 MB, einmalig) liegen mit im Repository
+  (`ocr-models/`) und werden nach dem ersten Laden gecacht; nur wenn das Modell nicht
+  ladbar ist, greift weiterhin Tesseract als Rückfall. Neu im Foto-Dialog: „Adresse
+  automatisch finden“ liest das ganze Foto ganz ohne Markieren. Die Markierung selbst
+  lässt sich jetzt verschieben, an den Ecken ziehen und mit Vergrößern/Verkleinern
+  anpassen – dabei kam ein alter Fehler im Zieh-Fluss heraus (die gezogene Markierung
+  wurde nie gespeichert) und ist behoben. Schräg stehende Etiketten werden an ihrer
+  Zeilenrichtung ausgerichtet erkannt.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
 
 ## Technik
 
-Wenige Dateien (`index.html` + `sw.js`, Vanilla-JS + Leaflet + Tesseract.js per CDN),
+Wenige Dateien (`index.html` + `sw.js`, Vanilla-JS + Leaflet + Tesseract.js per CDN
+als Rückfall, PaddleOCR-ONNX-Modelle in `ocr-models/` mit onnxruntime-web),
 dazu `manifest.webmanifest`/`icon.svg` für die Installation aufs Handy. Keine
 Datenbank, kein Server-Code, keine Accounts. Adressen, Route und Einstellungen liegen
 im `localStorage` des Geräts (`lieferroute-*`).

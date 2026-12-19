@@ -286,6 +286,7 @@ details.settings[open] summary{border-bottom:1px solid var(--line2);color:var(--
 .photostage{position:relative;border-radius:16px;overflow:hidden;background:#101828;border:1px solid var(--line);touch-action:none;user-select:none}
 .photostage img{display:block;width:100%;max-height:50vh;object-fit:contain;background:#101828}
 .photosel{position:absolute;border:3px solid var(--accent);background:rgba(242,98,31,.14);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);display:none;pointer-events:none}
+.selh{position:absolute;width:15px;height:15px;background:#fff;border:2px solid #0b0b0b;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .photosel:after{content:"Adresse";position:absolute;top:-26px;left:-3px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;padding:4px 8px;border-radius:7px 7px 7px 0}
 .hintchip{display:inline-block;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:700;border-radius:999px;padding:7px 12px;margin:11px 0;border:1px solid rgba(242,98,31,.22)}
 .photorow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -528,14 +529,19 @@ textarea.ta:focus{border-color:var(--accent)}
   <div class="sheet">
     <button class="xbtn" id="closePhotoBtn" type="button" aria-label="Schließen"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <h2 id="photoTitle"><span class="ico"><svg class="btnico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span> Adresse auf dem Foto markieren</h2>
-    <p class="sub" id="photoSub">Ziehe mit dem Finger ein Rechteck um die Adresse auf dem Bild. Oder tippe einfach auf die Adresse – dann wird der Bereich darum erkannt. Erst danach auf „Adresse erkennen“ tippen.</p>
+    <p class="sub" id="photoSub">Am schnellsten: „Adresse automatisch finden“ – die App liest das ganze Foto selbst. Alternativ ein Rechteck um die Adresse ziehen (Ecken zum Anpassen) oder auf die Adresse tippen.</p>
     <div class="photostage" id="photoStage">
       <img id="photoImg" alt="Foto mit Lieferadresse">
       <div class="photosel" id="photoSel"></div>
     </div>
     <div><span class="hintchip" id="photoHint">Finger auf dem Bild ziehen: Rechteck um die Adresse legen</span></div>
+    <div class="photorow" id="selScaleRow" style="display:none">
+      <button class="smallbtn" id="selGrowBtn" type="button">Bereich vergrößern</button>
+      <button class="smallbtn" id="selShrinkBtn" type="button">Bereich verkleinern</button>
+    </div>
     <div class="photorow" id="ocrButtons">
-      <button class="bigbtn" id="ocrBtn" type="button"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Markierte Adresse erkennen</button>
+      <button class="bigbtn" id="autoFindBtn" type="button" style="grid-column:1/-1"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg> Adresse automatisch finden</button>
+      <button class="bigbtn grey" id="ocrBtn" type="button"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Markierte Adresse erkennen</button>
       <button class="bigbtn grey" id="ocrFullBtn" type="button">Ganzes Bild erkennen</button>
     </div>
     <div class="progressbar" id="ocrProgressWrap"><i id="ocrBar"></i></div>
@@ -554,7 +560,7 @@ textarea.ta:focus{border-color:var(--accent)}
       <button class="smallbtn" id="skipPhotoBtn" type="button">Foto überspringen</button>
       <button class="smallbtn" id="manualPhotoBtn" type="button"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Adresse selbst eintippen</button>
     </div>
-    <p class="kbdhint">Die Erkennung läuft direkt auf deinem Gerät (Tesseract, Deutsch). Dafür ist einmal Internet nötig. Tipp: Markierung großzügig um die Adresse machen – dann wird’s genauer. Unter 20 Adressen? Kein Problem, die App kann mehr.</p>
+    <p class="kbdhint">Die Erkennung läuft direkt auf deinem Gerät (PaddleOCR, Deutsch). Einmalig wird dafür das Modell geladen – danach geht’s auch offline. Tipp: erst „Adresse automatisch finden“ probieren; wenn’s klemmt, selbst markieren (Ecken ziehen, Vergrößern/Verkleinern).</p>
   </div>
 </div>
 
@@ -1579,6 +1585,7 @@ function openPhotoEditor(){
   $("photoTitle").innerHTML='<span class="ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span> Foto '+(photoIndex+1)+" von "+photoQueue.length+" – Adresse markieren";
   $("photoSub").textContent="Ziehe ein Rechteck um die Adresse auf dem Bild (oder tippe auf die Adresse). Dann „Adresse erkennen“ tippen. Erkannte Adresse danach kurz prüfen, bevor sie hinzugefügt wird.";
   $("photoSel").style.display="none";
+  $("selScaleRow").style.display="none";
   $("photoHint").textContent="Finger auf dem Bild ziehen: Rechteck um die Adresse legen";
   $("ocrResultWrap").style.display="none";
   $("ocrProgressWrap").classList.remove("show"); $("ocrStatus").textContent="";
@@ -1618,45 +1625,81 @@ $("skipPhotoBtn").addEventListener("click",nextPhoto);
 // Markierung auf dem Bild: Ziehen = Rechteck, Tippen = Punkt mit Auto-Rechteck
 (function initPhotoMark(){
   const stage=$("photoStage"),sel=$("photoSel"),img=$("photoImg");
-  let start=null,dragging=false,moved=false;
-  function relPos(e){
-    const r=img.getBoundingClientRect();
-    const cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
-    return{x:clamp((cx-r.left)/r.width,0,1),y:clamp((cy-r.top)/r.height,0,1),r};
-  }
+  let start=null,dragging=false,moved=false,mode="new",handle=-1,startRect=null;
+  const griffe=[];
+  for(let i=0;i<4;i++){const g=document.createElement("i");g.className="selh";sel.appendChild(g);griffe.push(g);}
   function showSel(x,y,w,h){
-    const r=img.getBoundingClientRect(),sr=stage.getBoundingClientRect();
-    sel.style.display="block";
-    sel.style.left=(r.left-sr.left+x*r.width)+"px"; sel.style.top=(r.top-sr.top+y*r.height)+"px";
-    sel.style.width=Math.max(26,w*r.width)+"px"; sel.style.height=Math.max(20,h*r.height)+"px";
+    sel.style.display="block";sel.style.left=x+"px";sel.style.top=y+"px";sel.style.width=w+"px";sel.style.height=h+"px";
+    const pos=[[-7,-7],[w-8,-7],[-7,h-8],[w-8,h-8]];
+    for(let i=0;i<4;i++){griffe[i].style.left=pos[i][0]+"px";griffe[i].style.top=pos[i][1]+"px";}
+    $("selScaleRow").style.display=(w>30&&h>22)?"grid":"none";
+  }
+  function relPos(e){const r=img.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
+  function hitHandle(p){
+    if(!selRect)return -1;
+    const r=img.getBoundingClientRect();
+    const px=(p.x-selRect.x)*r.width,py=(p.y-selRect.y)*r.height;
+    const hw=selRect.w*r.width,hh=selRect.h*r.height;
+    const cx=[0,hw,0,hw],cy=[0,0,hh,hh];
+    for(let i=0;i<4;i++)if(Math.abs(px-cx[i])<=30&&Math.abs(py-cy[i])<=30)return i;
+    return -1;
+  }
+  function insideRect(p){return selRect&&p.x>=selRect.x&&p.x<=selRect.x+selRect.w&&p.y>=selRect.y&&p.y<=selRect.y+selRect.h;}
+  function setSelRect(x,y,w,h,hintText){
+    w=clamp(w,0.05,1);h=clamp(h,0.04,1);
+    x=clamp(x,0,1-w);y=clamp(y,0,1-h);
+    selRect={x,y,w,h};
+    const r=img.getBoundingClientRect();
+    showSel(x*r.width,y*r.height,w*r.width,h*r.height);
+    if(hintText)$("photoHint").textContent=hintText;
+  }
+  function scaleSel(f){
+    if(!selRect)return;
+    const cx=selRect.x+selRect.w/2,cy=selRect.y+selRect.h/2;
+    const w=clamp(selRect.w*f,0.06,1),h=clamp(selRect.h*f,0.05,1);
+    setSelRect(cx-w/2,cy-h/2,w,h,"Bereich angepasst – jetzt „Adresse automatisch finden“ oder „Markierte Adresse erkennen“ tippen.");
   }
   stage.addEventListener("pointerdown",e=>{
     if($("ocrResultWrap").style.display!=="none")return;
-    const p=relPos(e); start=p; dragging=true; moved=false;
-    stage.setPointerCapture&&e.pointerId!=null&&stage.setPointerCapture(e.pointerId);
+    e.preventDefault();stage.setPointerCapture(e.pointerId);
+    const p=relPos(e);start=p;dragging=true;moved=false;handle=-1;
+    if(selRect){
+      const h=hitHandle(p);
+      if(h>=0){mode="resize";handle=h;startRect=Object.assign({},selRect);return;}
+      if(insideRect(p)){mode="move";startRect=Object.assign({},selRect);return;}
+    }
+    mode="new";
   });
   stage.addEventListener("pointermove",e=>{
     if(!dragging||!start)return;
     const p=relPos(e);
-    if(Math.abs(p.x-start.x)>0.015||Math.abs(p.y-start.y)>0.015)moved=true;
-    if(moved){
+    if(!moved&&Math.abs(p.x-start.x)<0.015&&Math.abs(p.y-start.y)<0.015)return;
+    moved=true;
+    if(mode==="new"){
       const x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
-      selRect={x,y,w,h}; showSel(x,y,w,h);
-      $("photoHint").textContent="Bereich markiert – jetzt „Adresse erkennen“ tippen.";
+      const r=img.getBoundingClientRect();
+      selRect={x,y,w,h};
+      showSel(x*r.width,y*r.height,w*r.width,h*r.height);
+      $("selScaleRow").style.display="none";
+    }else if(mode==="move"&&startRect){
+      setSelRect(startRect.x+(p.x-start.x),startRect.y+(p.y-start.y),startRect.w,startRect.h);
+    }else if(mode==="resize"&&startRect){
+      const fx=(handle===0||handle===2)?startRect.x+startRect.w:startRect.x;
+      const fy=(handle===0||handle===1)?startRect.y+startRect.h:startRect.y;
+      setSelRect(Math.min(fx,p.x),Math.min(fy,p.y),Math.abs(p.x-fx),Math.abs(p.y-fy));
     }
   });
   stage.addEventListener("pointerup",e=>{
-    if(!dragging)return; dragging=false;
-    if(!moved&&start){
-      // Tipp: großes Rechteck um den Punkt
-      const w=0.86,h=0.34;
-      const x=clamp(start.x-w/2,0,1-w),y=clamp(start.y-h/2,0,1-h);
-      selRect={x,y,w,h}; showSel(x,y,w,h);
-      $("photoHint").textContent="Bereich um deine Markierung gelegt – jetzt „Adresse erkennen“ tippen.";
+    if(!dragging)return;dragging=false;
+    if(!moved&&mode==="new"){
+      const p=relPos(e);
+      setSelRect(p.x-0.35,p.y-0.13,0.7,0.26,"Bereich markiert – jetzt „Adresse automatisch finden“ oder „Markierte Adresse erkennen“ tippen.");
+      return;
     }
-    start=null;
+    if(moved&&selRect)$("photoHint").textContent="Bereich gesetzt – Ecken zum Anpassen, oder „Adresse automatisch finden“ tippen.";
   });
-  window.addEventListener("resize",()=>{if(selRect)showSel(selRect.x,selRect.y,selRect.w,selRect.h);});
+  $("selGrowBtn").addEventListener("click",()=>scaleSel(1.2));
+  $("selShrinkBtn").addEventListener("click",()=>scaleSel(1/1.2));
 })();
 function cleanOcrJunk(t){
   t=String(t||"");
@@ -1849,21 +1892,244 @@ function loadImageEl(url){
     img.src=url;
   });
 }
+/* ============== PaddleOCR (PP-OCRv5 latin) – moderne Texterkennung, komplett auf dem Gerät ==============
+   Detektor + Recognizer als ONNX (lizenziert Apache-2.0, Modell aus Fanfulla/OCR-buddy),
+   nachgebaut nach dem Prinzip von Apples Texterkennung: erst Textflächen finden,
+   dann jede Zeile hochauflöst lesen – Umlaute/ß inklusive. Fällt aus → Tesseract-Fallback. */
+let paddleSess=null,paddleLoadPromise=null,paddleFailed=false;
+const P_MEAN=[0.485,0.456,0.406],P_STD=[0.229,0.224,0.225],PADDLE_BASE="ocr-models/";
+
+async function paddleFetchBytes(url,onP){
+  const res=await fetch(url);
+  if(!res.ok)throw new Error("OCR-Modell nicht erreichbar ("+res.status+")");
+  const total=Number(res.headers.get("Content-Length"))||0;
+  if(!res.body||!total){const b=await res.arrayBuffer();if(onP)onP(1);return new Uint8Array(b);}
+  const reader=res.body.getReader(),chunks=[];let got=0;
+  for(;;){const r=await reader.read();if(r.done)break;chunks.push(r.value);got+=r.value.length;if(onP)onP(Math.min(1,got/total));}
+  const out=new Uint8Array(got);let off=0;for(const c of chunks){out.set(c,off);off+=c.length;}
+  return out;
+}
+
+async function paddleLoad(cb){
+  if(paddleSess)return paddleSess;
+  if(paddleFailed)throw new Error("OCR-Modell nicht verfügbar");
+  if(paddleLoadPromise)return paddleLoadPromise;
+  paddleLoadPromise=(async()=>{
+    if(cb)cb({status:"loading model",progress:0.02});
+    const ort=await import("https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.bundle.min.mjs");
+    ort.env.wasm.numThreads=1; ort.env.wasm.proxy=false;
+    if(cb)cb({status:"loading model",progress:0.06});
+    const dictTxt=await fetch(PADDLE_BASE+"ppocrv5_latin_dict.txt").then(r=>{if(!r.ok)throw new Error("Zeichenliste?");return r.text();});
+    const detBuf=await paddleFetchBytes(PADDLE_BASE+"PP-OCRv5_mobile_det_infer.onnx",p=>cb&&cb({status:"loading model",progress:0.06+p*0.44}));
+    const recBuf=await paddleFetchBytes(PADDLE_BASE+"latin_PP-OCRv5_mobile_rec_infer.onnx",p=>cb&&cb({status:"loading model",progress:0.5+p*0.46}));
+    const det=await ort.InferenceSession.create(detBuf,{executionProviders:["wasm"]});
+    if(cb)cb({status:"loading model",progress:0.98});
+    const rec=await ort.InferenceSession.create(recBuf,{executionProviders:["wasm"]});
+    if(cb)cb({status:"loading model",progress:1});
+    paddleSess={ort,det,rec,dict:String(dictTxt).split("\n")};
+    return paddleSess;
+  })().catch(e=>{paddleFailed=true;paddleLoadPromise=null;throw e;});
+  return paddleLoadPromise;
+}
+
+function paddleResizeRGBA(src,sw,sh,dw,dh){
+  const out=new Uint8ClampedArray(dw*dh*4),xr=sw/dw,yr=sh/dh;
+  for(let y=0;y<dh;y++){
+    const sy=Math.min(sh-1,(y+0.5)*yr-0.5),y0=Math.max(0,Math.floor(sy)),y1=Math.min(sh-1,y0+1),fy=sy-y0;
+    for(let x=0;x<dw;x++){
+      const sx=Math.min(sw-1,(x+0.5)*xr-0.5),x0=Math.max(0,Math.floor(sx)),x1=Math.min(sw-1,x0+1),fx=sx-x0;
+      const a=(y0*sw+x0)*4,b=(y0*sw+x1)*4,c=(y1*sw+x0)*4,d=(y1*sw+x1)*4,o=(y*dw+x)*4;
+      for(let k=0;k<4;k++){
+        const top=src[a+k]+(src[b+k]-src[a+k])*fx,bot=src[c+k]+(src[d+k]-src[c+k])*fx;
+        out[o+k]=top+(bot-top)*fy;
+      }
+    }
+  }
+  return out;
+}
+
+function paddleCropRot(src,sw,sh,cx,cy,bw,bh,ang,dw,dh){
+  if(bw<4||bh<4)return null;
+  const ca=Math.cos(ang),sa=Math.sin(ang);
+  const out=new Uint8ClampedArray(dw*dh*4);
+  for(let y=0;y<dh;y++){
+    const uy=(y+0.5)/dh-0.5;
+    for(let x=0;x<dw;x++){
+      const ux=(x+0.5)/dw-0.5;
+      const sx=cx+(ux*bw)*ca-(uy*bh)*sa;
+      const sy=cy+(ux*bw)*sa+(uy*bh)*ca;
+      const fx0=Math.min(sw-1,Math.max(0,sx)),fy0=Math.min(sh-1,Math.max(0,sy));
+      const x0=Math.floor(fx0),y0=Math.floor(fy0);
+      const x1=Math.min(sw-1,x0+1),y1=Math.min(sh-1,y0+1);
+      const ax=fx0-x0,ay=fy0-y0;
+      const a=(y0*sw+x0)*4,b=(y0*sw+x1)*4,c=(y1*sw+x0)*4,d=(y1*sw+x1)*4,o=(y*dw+x)*4;
+      for(let k=0;k<4;k++){
+        const top=src[a+k]+(src[b+k]-src[a+k])*ax,bot=src[c+k]+(src[d+k]-src[c+k])*ax;
+        out[o+k]=top+(bot-top)*ay;
+      }
+    }
+  }
+  return out;
+}
+
+function paddleCropResize(src,sw,sh,x0,y0,cw,ch,dw,dh){
+  x0=clamp(Math.round(x0),0,sw-1);y0=clamp(Math.round(y0),0,sh-1);
+  cw=Math.min(Math.round(cw),sw-x0);ch=Math.min(Math.round(ch),sh-y0);
+  if(cw<4||ch<4)return null;
+  const out=new Uint8ClampedArray(dw*dh*4),xr=cw/dw,yr=ch/dh;
+  for(let y=0;y<dh;y++){
+    const sy=Math.min(ch-1,(y+0.5)*yr-0.5),yy0=Math.max(0,Math.floor(sy)),yy1=Math.min(ch-1,yy0+1),fy=sy-yy0;
+    for(let x=0;x<dw;x++){
+      const sx=Math.min(cw-1,(x+0.5)*xr-0.5),xx0=Math.max(0,Math.floor(sx)),xx1=Math.min(cw-1,xx0+1),fx=sx-xx0;
+      const a=((yy0+y0)*sw+(xx0+x0))*4,b=((yy0+y0)*sw+(xx1+x0))*4,c=((yy1+y0)*sw+(xx0+x0))*4,d=((yy1+y0)*sw+(xx1+x0))*4,o=(y*dw+x)*4;
+      for(let k=0;k<4;k++){
+        const top=src[a+k]+(src[b+k]-src[a+k])*fx,bot=src[c+k]+(src[d+k]-src[c+k])*fx;
+        out[o+k]=top+(bot-top)*fy;
+      }
+    }
+  }
+  return out;
+}
+
+function paddleDetInput(rgba,sw,sh){
+  const s=Math.min(960/sw,960/sh),nw=Math.max(1,Math.round(sw*s)),nh=Math.max(1,Math.round(sh*s));
+  const rs=paddleResizeRGBA(rgba,sw,sh,nw,nh);
+  const plane=960*960,data=new Float32Array(3*plane);
+  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+    const i=(y*nw+x)*4;
+    for(let c=0;c<3;c++)data[c*plane+y*960+x]=(rs[i+c]/255-P_MEAN[c])/P_STD[c];
+  }
+  return {data,nw,nh,ratio:s};
+}
+
+function paddleFindBoxes(prob,w,h){
+  const mask=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)mask[i]=prob[i]>0.3?1:0;
+  const seen=new Uint8Array(w*h),stack=new Int32Array(w*h),boxes=[];
+  for(let i=0;i<w*h;i++){
+    if(!mask[i]||seen[i])continue;
+    let sp=0;stack[sp++]=i;seen[i]=1;
+    let minX=w,minY=h,maxX=0,maxY=0,n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
+    while(sp>0){
+      const p=stack[--sp],x=p%w,y=(p/w)|0;n++;
+      if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+      sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;
+      if(x>0&&mask[p-1]&&!seen[p-1]){seen[p-1]=1;stack[sp++]=p-1;}
+      if(x<w-1&&mask[p+1]&&!seen[p+1]){seen[p+1]=1;stack[sp++]=p+1;}
+      if(y>0&&mask[p-w]&&!seen[p-w]){seen[p-w]=1;stack[sp++]=p-w;}
+      if(y<h-1&&mask[p+w]&&!seen[p+w]){seen[p+w]=1;stack[sp++]=p+w;}
+    }
+    const bw0=maxX-minX+1,bh0=maxY-minY+1;
+    if(n<110||bw0<8||bh0<4)continue;
+    const mx=sx/n,my=sy/n;
+    const varX=sxx/n-mx*mx,varY=syy/n-my*my,cov=sxy/n-mx*my;
+    let ang=0.5*Math.atan2(2*cov,varX-varY);
+    if(ang>Math.PI/2)ang-=Math.PI;
+    if(ang<=-Math.PI/2)ang+=Math.PI;
+    const ca=Math.cos(ang),sa=Math.sin(ang);
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(let yy=minY;yy<=maxY;yy++)for(let xx=minX;xx<=maxX;xx++){
+      if(!mask[yy*w+xx])continue;
+      const dx=xx-mx,dy=yy-my;
+      const u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
+      if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;
+    }
+    const bw=u1-u0+1,bh=v1-v0+1;
+    if(bw<8||bh<3||bw>3000)continue;
+    const pad=Math.max(2,Math.round(n/(2*(bw+bh))*1.5));
+    boxes.push({cx:mx,cy:my,w:bw+pad*2,h:bh+pad*2,ang:ang});
+  }
+  boxes.sort((a,b)=>a.cy-b.cy);
+  return boxes;
+}
+
+function paddleCtc(seq,C,dict){
+  const blank0=(C===dict.length);
+  let out="",prev=-1;
+  for(let i=0;i<seq.length;i++){
+    const idx=seq[i];
+    if(idx===0){prev=-1;continue;}
+    if(idx===prev)continue;
+    prev=idx;
+    const ci=blank0?idx:idx-1;
+    if(ci>=0&&ci<dict.length&&dict[ci])out+=dict[ci];
+  }
+  return out;
+}
+
+async function paddleRun(S,rgba,sw,sh,cb){
+  const ort=S.ort;
+  if(cb)cb({status:"recognizing text",progress:0.04});
+  const detIn=paddleDetInput(rgba,sw,sh);
+  const dout=await S.det.run({[S.det.inputNames[0]]:new ort.Tensor("float32",detIn.data,[1,3,960,960])});
+  const prob=dout[S.det.outputNames[0]].data;
+  if(cb)cb({status:"recognizing text",progress:0.28});
+  const boxesC=paddleFindBoxes(prob,960,960);
+  if(!boxesC.length)return "";
+  const r=detIn.ratio;
+  const boxes=boxesC.map(b=>({cx:b.cx/r,cy:b.cy/r,w:b.w/r,h:b.h/r,ang:b.ang}));
+  const lines=[],plane=48*320;
+  const wv=[(1-P_MEAN[0])/P_STD[0],(1-P_MEAN[1])/P_STD[1],(1-P_MEAN[2])/P_STD[2]];
+  for(let bi=0;bi<boxes.length;bi++){
+    const b=boxes[bi];
+    const tw=clamp(Math.round(48*(b.w/Math.max(1,b.h))),48,320);
+    const crop=paddleCropRot(rgba,sw,sh,b.cx,b.cy,b.w,b.h,b.ang,tw,48);
+    if(crop){
+      const data=new Float32Array(3*plane);
+      for(let c=0;c<3;c++)for(let y=0;y<48;y++)for(let x=tw;x<320;x++)data[c*plane+y*320+x]=wv[c];
+      for(let y=0;y<48;y++)for(let x=0;x<tw;x++){
+        const i2=(y*tw+x)*4;
+        for(let c=0;c<3;c++)data[c*plane+y*320+x]=(crop[i2+c]/255-P_MEAN[c])/P_STD[c];
+      }
+      const rout=await S.rec.run({[S.rec.inputNames[0]]:new ort.Tensor("float32",data,[1,3,48,320])});
+      const outT=rout[S.rec.outputNames[0]],dims=outT.dims,logits=outT.data;
+      const T=dims[dims.length-2],C=dims[dims.length-1];
+      const seq=new Int32Array(T);
+      for(let t=0;t<T;t++){
+        let best=0,bv=-Infinity;const off=t*C;
+        for(let c=0;c<C;c++){const v=logits[off+c];if(v>bv){bv=v;best=c;}}
+        seq[t]=best;
+      }
+      const txt=paddleCtc(seq,C,S.dict).trim();
+      if(txt)lines.push(txt);
+    }
+    if(cb)cb({status:"recognizing text",progress:0.28+0.68*(bi+1)/boxes.length});
+  }
+  return lines.join("\n");
+}
+
+async function paddleRecognizeRGBA(S,rgba,sw,sh,cb){
+  return paddleRun(S,rgba,sw,sh,cb);
+}
+
 async function ocrCanvasToText(canvas,loggerCb){
+  try{
+    if(!paddleFailed){
+      const S=await paddleLoad(loggerCb);
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      const img=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const text=await paddleRun(S,new Uint8ClampedArray(img.data),img.width,img.height,loggerCb);
+      if(text&&text.replace(/\s+/g,"").length>4)return text;
+    }
+  }catch(e){ /* Modell nicht ladbar → alter Weg weiter unten */ }
+  return ocrCanvasToTextTesseract(canvas,loggerCb);
+}
+
+async function ocrCanvasToTextTesseract(canvas,loggerCb){
   if(!window.Tesseract)throw new Error("OCR-Bibliothek (Tesseract) konnte nicht geladen werden. Für die Foto-Erkennung ist Internet nötig.");
   const res=await Tesseract.recognize(canvas,"deu+eng",loggerCb?{logger:loggerCb}:undefined);
   return (((res&&res.data&&res.data.text)||"")+"").trim();
 }
 async function runOcr(full){
   const status=$("ocrStatus"),wrap=$("ocrProgressWrap"),bar=$("ocrBar");
-  $("ocrBtn").disabled=true;$("ocrFullBtn").disabled=true;
+  $("ocrBtn").disabled=true;$("ocrFullBtn").disabled=true;$("autoFindBtn").disabled=true;
   wrap.classList.add("show"); bar.style.width="5%";
   status.textContent="Bereite Bild vor …";
   try{
-    if(!window.Tesseract)throw new Error("OCR-Bibliothek (Tesseract) konnte nicht geladen werden. Für die Foto-Erkennung ist Internet nötig – oder tippe die Adresse unten selbst ein.");
     const canvas=await makeOcrCanvas(full);
-    status.textContent="Erkenne Adresse … (kann 10–30 Sek. dauern)";
+    status.textContent="Erkenne Adresse …";
     let text=await ocrCanvasToText(canvas,m=>{
+      if(m.status==="loading model"&&m.progress!=null){bar.style.width=Math.round(4+m.progress*50)+"%";status.textContent="Lade OCR-Modell (einmalig) … "+Math.round(m.progress*100)+"%";}
       if(m.status==="recognizing text"&&m.progress!=null){bar.style.width=Math.round(8+m.progress*88)+"%";status.textContent="Erkenne Adresse … "+Math.round(m.progress*100)+"%";}
     });
     bar.style.width="100%";
@@ -1893,11 +2159,19 @@ async function runOcr(full){
     $("ocrTextArea").value=ocrRawText||"";
     $("ocrButtons").style.display="grid";
   }finally{
-    $("ocrBtn").disabled=false;$("ocrFullBtn").disabled=false;
+    $("ocrBtn").disabled=false;$("ocrFullBtn").disabled=false;$("autoFindBtn").disabled=false;
     setTimeout(()=>wrap.classList.remove("show"),600);
   }
 }
 $("ocrBtn").addEventListener("click",()=>runOcr(false));
+$("autoFindBtn").addEventListener("click",async()=>{
+  await runOcr(true);
+  if(!ocrRawText||!parseAddressesFromText(ocrRawText,true).length){
+    if(!$("ocrError").textContent)$("ocrError").textContent="Keine Adresse gefunden – bitte selbst markieren oder unten eintippen.";
+    return;
+  }
+  $("ocrAddBtn").click();
+});
 $("ocrFullBtn").addEventListener("click",()=>runOcr(true));
 $("ocrBackBtn").addEventListener("click",()=>{
   $("ocrResultWrap").style.display="none"; $("ocrButtons").style.display="grid"; $("ocrStatus").textContent="";
@@ -2017,8 +2291,8 @@ function parseAddressesFromText(text,raw){
   const prefixRe=new RegExp("\\b((?:am|an der|an dem|zum|zur|im|in der|auf dem|vor dem)\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+(?:\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+){0,2})\\s+("+nrPat+")","i");
   const nrFirstRe=new RegExp("(?:^|[\\s,;:])(\\d{1,5}\\s*[a-zA-Z]?)\\s+((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,1}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")","i");
   const plainRe=/^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*){0,2})\s+(\d{1,5}\s*[a-zA-Z]?)$/;
-  const plzRe=/\b(\d{5})\s+([A-ZÄÖÜ][a-zäöüß]+(?:[- ][A-ZÄÖÜ][a-zäöüß]+){0,2})/;
-  const plzReLoose=/\b(\d{4,5})\s*([A-ZÄÖÜ][a-zäöüß]{2,}(?:[- ][A-ZÄÖÜ][a-zäöüß]+){0,2})/;
+  const plzRe=/\b(\d{5})\s+([A-ZÄÖÜ][A-Za-zäöüß]+(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
+  const plzReLoose=/\b(\d{4,5})\s*([A-ZÄÖÜ][A-Za-zäöüß]{2,}(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
   const numLineRe=/^\d{1,5}\s*(?:[-–]\s*\d{1,5})?\s*[a-z]?$/;
   function findPlzAround(idx){
     const order=[idx,idx+1,idx-1,idx+2,idx-2,idx+3,idx-3];
@@ -2224,6 +2498,7 @@ async function autoProcessQueue(){
       const img=await loadImageEl(photoQueue[i].url);
       const canvas=await makeOcrCanvas(true,img,null);
       let text=await ocrCanvasToText(canvas,m=>{
+        if(m.status==="loading model"&&m.progress!=null)setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Lade OCR-Modell … "+Math.round(m.progress*100)+"%");
         if(m.status==="recognizing text"&&m.progress!=null)setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Erkennung "+Math.round(m.progress*100)+"%");
       });
       if(autoCancel){item.status="failed";item.detail="Abgebrochen.";continue;}
