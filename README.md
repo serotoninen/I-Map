@@ -140,6 +140,9 @@ zusammen im selben Ordner bleiben.
   ohne klassisches Suffix („…hammer“, „…bach“, „…berg“) werden zuverlässig erkannt.
   Und: Bei erkannter PLZ wird nur nach Treffern in genau dieser PLZ gefragt – fremde
   Städte erscheinen nie in der Auswahl, sonst heißt es ehrlich „selbst markieren“.
+  OCR-Verwechslungen bei Ziffern werden mitgerechnet („S1766“ =51766), und ist das
+  GPS aktiv, wird unter den getesteten Treffern automatisch der nächstgelegene
+  übernommen – als Zusteller ist man ja vor Ort.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
