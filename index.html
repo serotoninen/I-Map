@@ -2283,7 +2283,8 @@ $("ocrAddBtn").addEventListener("click",async()=>{
       }
       if(!found.length&&loose.length){
         const dedup=new Set();
-        loose.sort((x,y)=>y.s-x.s);
+        if(gpsFresh())loose.sort((x,y)=>distGps(x.r.lat,x.r.lng)-distGps(y.r.lat,y.r.lng));
+        else loose.sort((x,y)=>y.s-x.s);
         for(const x of loose){
           const k=x.r.lat.toFixed(4)+","+x.r.lng.toFixed(4);
           if(!dedup.has(k)&&found.length<3){dedup.add(k);found.push(x.r);}
@@ -2325,25 +2326,25 @@ function parseAddressesFromText(text,raw){
   const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean)
     // OCR oft ohne Leerzeichen: „Lepperhammer17“ → „Lepperhammer 17“, „51766Engelskirchen“ → „51766 Engelskirchen“
     .map(l=>l.replace(/^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß]{2,})(\d{1,5}[a-z]?)$/,"$1 $2")
-             .replace(/^(\d{5})([A-ZÄÖÜ][A-Za-zÄÖÜäöüß].*)$/,"$1 $2"));
-  const suffix="(?:straße|strasse|str\\.|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile)";
-  const suffixEnd=/(?:straße|strasse|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile)\.?$/i;
+             .replace(/^([0-9SOoIlZs]{5})([A-ZÄÖÜ][A-Za-zÄÖÜäöüß].*)$/,(m,a,b)=>/\d/.test(a)?normPlz(a)+" "+b:m));
+  const suffix="(?:straße|strasse|str\\.|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile|hof)";
+  const suffixEnd=/(?:straße|strasse|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg|hammer|bach|berg|born|bruch|feld|garten|hain|hardt|heide|holz|hoven|kamp|leite|linde|moor|mühle|pfad|rain|schanz|tal|trift|wald|wiese|siedlung|zeile|hof)\.?$/i;
   const nrPat="\\d{1,5}\\s*(?:[-–]\\s*\\d{1,5})?\\s*[a-zA-Z]?";
   const streetRe=new RegExp("((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,2}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")\\s*("+nrPat+")","i");
   const prefixRe=new RegExp("\\b((?:am|an der|an dem|zum|zur|im|in der|auf dem|vor dem)\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+(?:\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+){0,2})\\s+("+nrPat+")","i");
   const nrFirstRe=new RegExp("(?:^|[\\s,;:])(\\d{1,5}\\s*[a-zA-Z]?)\\s+((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,1}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")","i");
   const plainRe=/^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*){0,2})\s+(\d{1,5}\s*[a-zA-Z]?)$/;
-  const plzRe=/\b(\d{5})\s+([A-ZÄÖÜ][A-Za-zäöüß]+(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
-  const plzReLoose=/\b(\d{4,5})\s*([A-ZÄÖÜ][A-Za-zäöüß]{2,}(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
+  const plzRe=/\b([0-9SOoIlZs]{5})\s+([A-ZÄÖÜ][A-Za-zäöüß]+(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
+  const plzReLoose=/\b([0-9SOoIlZs]{4,5})\s*([A-ZÄÖÜ][A-Za-zäöüß]{2,}(?:[- ][A-ZÄÖÜ][A-Za-zäöüß]+){0,2})/;
   const numLineRe=/^\d{1,5}\s*(?:[-–]\s*\d{1,5})?\s*[a-z]?$/;
   function findPlzAround(idx){
     const order=[idx,idx+1,idx-1,idx+2,idx-2,idx+3,idx-3];
     for(const j of order){
       if(j<0||j>=lines.length)continue;
       let m=lines[j].match(plzRe);
-      if(m&&m[1]!=="00000")return{plz:m[1],city:m[2].trim()};
+      if(m&&/\d/.test(m[1])&&normPlz(m[1])!=="00000")return{plz:normPlz(m[1]),city:m[2].trim()};
       m=lines[j].match(plzReLoose);
-      if(m&&m[1]!=="00000")return{plz:m[1],city:m[2].trim()};
+      if(m&&/\d/.test(m[1])&&normPlz(m[1])!=="00000")return{plz:normPlz(m[1]),city:m[2].trim()};
     }
     const g=plzFromText(lines.join("\n")); // PLZ weiter weg (oder nur als eigene Zahl) – trotzdem nutzen
     if(g)return{plz:g,city:""};
@@ -2424,18 +2425,31 @@ function parsedQueryVariants(p){
   }
   return qs;
 }
+function normPlz(s){
+  // OCR-Verwechslungen in PLZ-Ziffern: S/s→5, O/o→0, I→1, l→1, Z→2
+  // Nur auf 5er-Token aus [0-9SOoIlZs] anwenden, nie auf freien Text!
+  return String(s||"").replace(/[SOoIlZs]/g,c=>({"S":"5","s":"5","O":"0","o":"0","I":"1","l":"1","Z":"2"}[c]));
+}
+function gpsFresh(){
+  return (typeof gps!=="undefined"&&gps&&isFinite(gps.lat)&&isFinite(gps.lng)&&(Date.now()-(gps.ts||0))<900000)?gps:null;
+}
+function distGps(lat,lng){
+  const g=gpsFresh(); if(!g||!isFinite(lat)||!isFinite(lng))return Infinity;
+  const d=hav(g.lat,g.lng,lat,lng);
+  return isFinite(d)?d:Infinity;
+}
 function plzFromText(text){
   // Robuste PLZ-Suche im erkannten Text: eigene PLZ-Zeile zuerst, dann „PLZ 53819“,
   // sonst die erste freistehende 5-stellige Zahl (Telefon/Jahr/Datum greifen nicht).
   const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
   for(const l of lines){
-    const m=l.match(/^(?:PLZ|plz|Postleitzahl)?\s*(\d{5})(?![0-9])/);
-    if(m&&m[1]!=="00000")return m[1];
+    const m=l.match(/^(?:PLZ|plz|Postleitzahl)?\s*([0-9SOoIlZs]{5})(?![0-9])/);
+    if(m&&/\d/.test(m[1])&&normPlz(m[1])!=="00000")return normPlz(m[1]);
   }
-  const m2=String(text||"").match(/\bPLZ\s*(\d{5})(?![0-9])/i);
-  if(m2&&m2[1]!=="00000")return m2[1];
-  const all=String(text||"").match(/(?<!\d)(\d{5})(?![0-9])/g);
-  if(all)for(const c of all)if(c!=="00000")return c;
+  const m2=String(text||"").match(/\bPLZ\s*([0-9SOoIlZs]{5})(?![0-9])/i);
+  if(m2&&/\d/.test(m2[1])&&normPlz(m2[1])!=="00000")return normPlz(m2[1]);
+  const all=String(text||"").match(/(?<!\d)([0-9SOoIlZs]{5})(?![0-9])/g);
+  if(all)for(const c of all)if(/\d/.test(c)&&normPlz(c)!=="00000")return normPlz(c);
   return "";
 }
 function viewboxFromBbox(bb){
@@ -2483,9 +2497,12 @@ async function plzFirstSearch(p,geo,opts){
     for(const x of loose){
       const k=x.r.lat.toFixed(4)+","+x.r.lng.toFixed(4);
       if(!seen.has(k)){seen.add(k);out.push(x.r);}
-      if(out.length>=3)break;
+      if(out.length>=6)break;
     }
-    if(out.length)return{kind:"choice",cands:out,region:reg};
+    if(out.length){
+      const ev=evaluateAutoCandidates(p,out);
+      if(ev.kind!=="none"){ev.region=reg;return ev;}
+    }
   }
   return{kind:"none",region:reg};
 }
@@ -2533,7 +2550,17 @@ function evaluateAutoCandidates(parsed,cands){
   // Zur Auswahl nur Kandidaten mit Mindestpunktzahl – sonst lieber „nicht gefunden“.
   const eligible=scored.filter(x=>x.parts.total>=4);
   if(!eligible.length)return{kind:"none"};
-  return{kind:"choice",cands:eligible.slice(0,3).map(s2=>s2.cand)};
+  // Bei frischem GPS: unter den gefilterten Treffern den nächsten nehmen (Zusteller ist vor Ort)
+  let list=eligible;
+  if(gpsFresh()){
+    list=eligible.slice().sort((a,b)=>distGps(a.cand.lat,a.cand.lng)-distGps(b.cand.lat,b.cand.lng));
+    const d1=distGps(list[0].cand.lat,list[0].cand.lng);
+    const d2=list[1]?distGps(list[1].cand.lat,list[1].cand.lng):Infinity;
+    const clearLead=(!isFinite(d2)||d2-d1>800||(list[1]&&list[1].parts.total<list[0].parts.total));
+    if(list[0].parts.total>=6&&isFinite(d1)&&clearLead)
+      return{kind:"accept",cand:list[0].cand,score:list[0].parts.total};
+  }
+  return{kind:"choice",cands:list.slice(0,3).map(s2=>s2.cand)};
 }
 let autoResults=[],autoCancel=false,autoRunning=false;
 function renderAutoList(){
