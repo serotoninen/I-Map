@@ -119,7 +119,10 @@ zusammen im selben Ordner bleiben.
   jeder übernommene Stopp lässt sich in der Liste löschen. Ohne Markieren probiert die
   App bei Bedarf eine zweite Lesart mit höherem Kontrast, und der erkannte Text steht
   pro Foto zum Nachlesen. Am zuverlässigsten wird sie, wenn die Adresse auf dem Foto
-  groß, gerade und gut lesbar ist. Im Zweifel bleibt die Hand-Markierung als Fallback.
+  groß, gerade und gut lesbar ist. Schräg fotografierte Etiketten werden automatisch
+  gerade gedreht und auf die Inhaltsregion zugeschnitten; die Kartensuche versucht die
+  Adresse zusätzlich ohne den (möglicherweise falsch gelesenen) Ort und mit reiner
+  Straße+PLZ, bevor sie aufgibt. Im Zweifel bleibt die Hand-Markierung als Fallback.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
