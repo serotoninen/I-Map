@@ -1689,6 +1689,89 @@ function binarizeCanvas(src){
   }catch(e){}
   return cv;
 }
+function skewFromPoints(pts){
+  // Projektionsprofil: sucht den Drehwinkel, der Zeilen horizontal ausrichtet
+  if(!pts||pts.length<80)return 0;
+  let mx=0,my=0;
+  for(let k=0;k<pts.length;k+=2){const x=Math.abs(pts[k]),y=Math.abs(pts[k+1]);if(x>mx)mx=x;if(y>my)my=y;}
+  const off=Math.ceil(Math.hypot(mx,my))+2,size=off*2+1;
+  const hist=new Float64Array(size);
+  let bestA=0,bestV=-1;
+  for(let a=-12;a<=12.001;a+=0.5){
+    const rad=a*Math.PI/180,sn=Math.sin(rad),cs=Math.cos(rad);
+    hist.fill(0);
+    for(let k=0;k<pts.length;k+=2){
+      const b=Math.round(pts[k]*sn+pts[k+1]*cs)+off;
+      if(b>=0&&b<size)hist[b]++;
+    }
+    let sum=0,sum2=0;
+    for(let i=0;i<size;i++){const v=hist[i];sum+=v;sum2+=v*v;}
+    const mean=sum/size,v=sum2/size-mean*mean;
+    if(v>bestV){bestV=v;bestA=a;}
+  }
+  return bestA;
+}
+function estimateSkew(cv){
+  try{
+    const w=cv.width,h=cv.height;
+    const tw=Math.min(w,480),th=Math.max(1,Math.round(h*tw/w));
+    const t=document.createElement("canvas");t.width=tw;t.height=th;
+    const tc=t.getContext("2d");tc.drawImage(cv,0,0,tw,th);
+    const d=tc.getImageData(0,0,tw,th).data;
+    const gAt=(x,y)=>{const i=(y*tw+x)*4;return 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];};
+    const pts=[];
+    for(let y=1;y<th-1;y++)for(let x=1;x<tw-1;x++){
+      const g=gAt(x,y);
+      if(Math.abs(g-gAt(x-1,y))>28||Math.abs(g-gAt(x,y-1))>28)pts.push(x,y);
+    }
+    return skewFromPoints(pts);
+  }catch(e){return 0;}
+}
+function cropToContent(cv){
+  // Zuschnitt auf die Kontrastregion (Etikett) – vergrößert den Text im Bild
+  try{
+    const w=cv.width,h=cv.height;
+    const tw=Math.min(w,480),th=Math.max(1,Math.round(h*tw/w));
+    const t=document.createElement("canvas");t.width=tw;t.height=th;
+    const tc=t.getContext("2d");tc.drawImage(cv,0,0,tw,th);
+    const d=tc.getImageData(0,0,tw,th).data;
+    const cell=Math.max(8,Math.round(tw/40));
+    const cols=Math.ceil(tw/cell),rows=Math.ceil(th/cell);
+    const acc=new Float64Array(cols*rows*3);
+    let gsum=0,gsum2=0,gn=0;
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+      const i=(y*tw+x)*4,g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+      gsum+=g;gsum2+=g*g;gn++;
+      const k=(Math.min(rows-1,Math.floor(y/cell))*cols+Math.min(cols-1,Math.floor(x/cell)))*3;
+      acc[k]+=g;acc[k+1]+=g*g;acc[k+2]++;
+    }
+    const gvar=gsum2/gn-(gsum/gn)*(gsum/gn);
+    const need=Math.max(14,Math.sqrt(Math.max(0,gvar))*0.45);
+    let minX=tw,minY=th,maxX=0,maxY=0,cnt=0;
+    for(let cy=0;cy<rows;cy++)for(let cx=0;cx<cols;cx++){
+      const k=(cy*cols+cx)*3,n=acc[k+2];
+      if(n<4)continue;
+      const mean=acc[k]/n,v=acc[k+1]/n-mean*mean;
+      if(v>=need*need){
+        cnt++;
+        const x0=cx*cell,y0=cy*cell;
+        if(x0<minX)minX=x0; if(y0<minY)minY=y0;
+        if(x0+cell>maxX)maxX=x0+cell; if(y0+cell>maxY)maxY=y0+cell;
+      }
+    }
+    if(cnt<4)return null;
+    const bw=maxX-minX,bh=maxY-minY;
+    if(bw<tw*0.2||bh<th*0.2)return null;
+    if(bw>tw*0.97&&bh>th*0.97)return null;
+    const mx=Math.max(8,Math.round(bw*0.07)),my=Math.max(8,Math.round(bh*0.07));
+    const x0=clamp(Math.round((minX-mx)*w/tw),0,w-1);
+    const y0=clamp(Math.round((minY-my)*h/th),0,h-1);
+    const x1=clamp(Math.round((maxX+mx)*w/tw),0,w-1);
+    const y1=clamp(Math.round((maxY+my)*h/th),0,h-1);
+    if(x1-x0<w*0.18||y1-y0<h*0.18)return null;
+    return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+  }catch(e){return null;}
+}
 function makeOcrCanvas(full,imgOverride,rectOverride){
   return new Promise((resolve,reject)=>{
     const img=imgOverride||photoImgEl||$("photoImg");
@@ -1700,16 +1783,48 @@ function makeOcrCanvas(full,imgOverride,rectOverride){
       sx=Math.max(0,useRect.x*nw); sy=Math.max(0,useRect.y*nh);
       sw=Math.min(nw-sx,Math.max(40,useRect.w*nw)); sh=Math.min(nh-sy,Math.max(30,useRect.h*nh));
     }
-    // Zielgröße: mindestens ~1400px breit für gute Erkennung, max 2000
+    // 1) Basisbild zeichnen (mind. ~1400px breit)
     const scale=clamp(1400/sw,0.6,3.2);
-    const W=Math.round(sw*scale),H=Math.round(sh*scale);
+    let W=Math.round(sw*scale),H=Math.round(sh*scale);
+    let base=document.createElement("canvas"); base.width=W; base.height=H;
+    let bctx=base.getContext("2d");
+    bctx.fillStyle="#ffffff"; bctx.fillRect(0,0,W,H);
+    bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
+    bctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+    // 2) Schräglage richten (Etiketten werden oft schräg fotografiert)
+    const ang=estimateSkew(base);
+    if(Math.abs(ang)>=0.6){
+      const rad=ang*Math.PI/180;
+      const ca=Math.abs(Math.cos(rad)),sa=Math.abs(Math.sin(rad));
+      const W2=Math.round(W*ca+H*sa)+4,H2=Math.round(W*sa+H*ca)+4;
+      const rot=document.createElement("canvas"); rot.width=W2; rot.height=H2;
+      const rctx=rot.getContext("2d");
+      rctx.fillStyle="#ffffff"; rctx.fillRect(0,0,W2,H2);
+      rctx.imageSmoothingEnabled=true; rctx.imageSmoothingQuality="high";
+      rctx.translate(W2/2,H2/2); rctx.rotate(rad); rctx.drawImage(base,-W/2,-H/2);
+      base=rot; W=W2; H=H2;
+    }
+    // 3) Auf die Inhaltsregion zuschneiden (Etikett füllt mehr Bild aus)
+    const cr=cropToContent(base);
+    if(cr&&cr.w>60&&cr.h>40){
+      const padC=18;
+      const c2=document.createElement("canvas"); c2.width=cr.w+padC*2; c2.height=cr.h+padC*2;
+      const c2x=c2.getContext("2d");
+      c2x.fillStyle="#ffffff"; c2x.fillRect(0,0,c2.width,c2.height);
+      c2x.drawImage(base,cr.x,cr.y,cr.w,cr.h,padC,padC,cr.w,cr.h);
+      base=c2; W=c2.width; H=c2.height;
+    }
+    // 4) Finale Größe: mind. 1400px breit (auch nach dem Zuschnitt hochskalieren)
     const pad=26;
-    const cv=document.createElement("canvas"); cv.width=W+pad*2; cv.height=H+pad*2;
+    let outW=W,outH=H;
+    if(W<1400){outW=1400; outH=Math.round(H*1400/W);}
+    if(outW>2600){outH=Math.round(outH*2600/outW); outW=2600;}
+    const cv=document.createElement("canvas"); cv.width=outW+pad*2; cv.height=outH+pad*2;
     const ctx=cv.getContext("2d");
     ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
     ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
-    ctx.drawImage(img,sx,sy,sw,sh,pad,pad,W,H);
-    // Graustufen + Kontrast verbessern
+    ctx.drawImage(base,0,0,W,H,pad,pad,outW,outH);
+    // 5) Graustufen + Kontrast verbessern
     try{
       const id=ctx.getImageData(0,0,cv.width,cv.height),d=id.data;
       let sum=0; for(let i=0;i<d.length;i+=16)sum+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
@@ -1828,17 +1943,28 @@ $("ocrAddBtn").addEventListener("click",async()=>{
       for(const a of attempts){
         if(!a.q||a.q.length<5||seen.has(a.q))continue; seen.add(a.q);
         if(isSenderHit(a.q)){senderSkipped++;continue;}
-        let cands=[];
-        try{cands=await geocode(a.q,5);}catch(e){}
-        if(a.p&&cands.length){
-          // Gegenprüfung: Straße/Hausnummer/PLZ müssen zur gelesenen Adresse passen
-          const ev=evaluateAutoCandidates(a.p,cands);
-          if(ev.kind==="accept"){found=[ev.cand];break;}
-          if(ev.kind==="choice"){found=ev.cands;break;}
-          cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
-        }else if(!a.p&&cands.length){
-          const ok=cands.filter(r=>lineMatchesResult(a.q,r));
-          if(ok.length){found=ok;break;}
+        if(a.p){
+          // Kaskade: volle Query → ohne Ort → Straße+PLZ, jedes Ergebnis gegengeprüft
+          const qs=parsedQueryVariants(a.p);
+          for(let qi=0;qi<qs.length;qi++){
+            let cands=[];
+            try{cands=await geocode(qs[qi],5);}catch(e){}
+            if(cands.length){
+              const ev=evaluateAutoCandidates(a.p,cands);
+              if(ev.kind==="accept"){found=[ev.cand];break;}
+              if(ev.kind==="choice"){found=ev.cands;break;}
+              cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
+            }
+            if(qi<qs.length-1)await sleep(1100); // faire Nominatim-Nutzung
+          }
+          if(found.length)break;
+        }else{
+          let cands=[];
+          try{cands=await geocode(a.q,5);}catch(e){}
+          if(cands.length){
+            const ok=cands.filter(r=>lineMatchesResult(a.q,r));
+            if(ok.length){found=ok;break;}
+          }
         }
         await sleep(1100); // faire Nominatim-Nutzung
       }
@@ -1965,6 +2091,17 @@ function addressMatchParts(p,a){
   if(city&&pc&&(city===pc||pc.includes(city)||city.includes(pc)))parts.total+=1;
   return parts;
 }
+function parsedQueryVariants(p){
+  // Kaskade: volle Query → ohne (ggf. falsch gelesenen) Ort → Straße+PLZ
+  const qs=[p.query];
+  if(p.plz){
+    qs.push(p.street+" "+p.nr+" "+p.plz);
+    qs.push(p.street+" "+p.plz); // Hausnummer evtl. nicht in OSM
+  }else{
+    qs.push(p.street+" "+p.nr);
+  }
+  return qs;
+}
 function lineMatchesResult(line,r){
   const a=(r&&r.address)||{};
   const ln=normMatch(line);
@@ -1983,11 +2120,14 @@ function evaluateAutoCandidates(parsed,cands){
   const best=scored[0],second=scored[1];
   const bestSure=best.parts.street&&best.parts.num;
   const secondSure=second&&second.parts.street&&second.parts.num;
-  if(bestSure&&!secondSure)return{kind:"accept",cand:best.cand,score:best.parts.total};
+  // PLZ-Widerspruch: Treffer mit anderer PLZ als gelesen – nicht auto-übernehmen
+  const ba=best.cand.address||{};
+  const plzContradicts=!!(parsed.plz&&ba.postcode&&String(ba.postcode)!==String(parsed.plz));
+  if(bestSure&&!secondSure&&!plzContradicts)return{kind:"accept",cand:best.cand,score:best.parts.total};
   if(bestSure&&second&&best.parts.total>second.parts.total&&best.parts.plz)return{kind:"accept",cand:best.cand,score:best.parts.total};
   // Starke Straße+PLZ-Übereinstimmung ohne hinterlegte Hausnummer in OSM:
   // übernehmen, wenn der beste Treffer eindeutig ist oder alle Gleichstand-Treffer am selben Ort stehen.
-  if(best.parts.total>=6){
+  if(best.parts.total>=6&&!plzContradicts){
     const tied=scored.filter(x=>x.parts.total===best.parts.total);
     let clustered=true;
     if(tied.length>1){
@@ -2116,9 +2256,15 @@ async function autoProcessQueue(){
           setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Suche: "+parsed.query.slice(0,45));
           if(!firstGeo)await sleep(1100); // faire Nominatim-Nutzung
           firstGeo=false;
-          let cands=[];
-          try{cands=await geocode(parsed.query,3,{countrycodes:"de,at,ch"});}catch(e){}
-          const ev=evaluateAutoCandidates(parsed,cands);
+          let ev={kind:"none"};
+          const qs=parsedQueryVariants(parsed);
+          for(let qi=0;qi<qs.length;qi++){
+            let cands=[];
+            try{cands=await geocode(qs[qi],3,{countrycodes:"de,at,ch"});}catch(e){}
+            ev=evaluateAutoCandidates(parsed,cands);
+            if(ev.kind!=="none")break;
+            if(qi<qs.length-1&&!autoCancel)await sleep(1100);
+          }
           if(ev.kind==="none"){
             item.addresses.push({parsed,status:"failed"});
           }else if(ev.kind==="choice"){
