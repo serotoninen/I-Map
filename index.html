@@ -1658,6 +1658,37 @@ $("skipPhotoBtn").addEventListener("click",nextPhoto);
   });
   window.addEventListener("resize",()=>{if(selRect)showSel(selRect.x,selRect.y,selRect.w,selRect.h);});
 })();
+function cleanOcrJunk(t){
+  t=String(t||"");
+  t=t.replace(/https?:\/\/\S+|www\.\S+/gi," ");
+  t=t.replace(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g," ");
+  t=t.replace(/[|_]{2,}/g," ");
+  t=t.replace(/\b(?:tel(?:efon|efax)?|fax|mobil|handy|phone)\.?\s*[:\-]?\s*\+?[\d][\d \t\-/.()]{2,}\d/gi," ");
+  t=t.replace(/(?:\+?\d[\d \t\-/.()]*)+/g,m=>{
+    const groups=m.split(/[^0-9]+/).filter(Boolean);
+    const total=groups.reduce((n,g)=>n+g.length,0);
+    if(total<6)return m;
+    if(groups.some(g=>g.length===5))return m; // PLZ dabei – nicht zerstören (z. B. „5 45127“)
+    return " ";
+  });
+  return t.replace(/[ \t]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
+}
+function binarizeCanvas(src){
+  const cv=document.createElement("canvas"); cv.width=src.width; cv.height=src.height;
+  const ctx=cv.getContext("2d"); ctx.drawImage(src,0,0);
+  try{
+    const id=ctx.getImageData(0,0,cv.width,cv.height),d=id.data;
+    let sum=0,n=0;
+    for(let i=0;i<d.length;i+=16){sum+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];n++;}
+    const th=n?sum/n:128;
+    for(let i=0;i<d.length;i+=4){
+      const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+      const v=g>th?255:0; d[i]=d[i+1]=d[i+2]=v;
+    }
+    ctx.putImageData(id,0,0);
+  }catch(e){}
+  return cv;
+}
 function makeOcrCanvas(full,imgOverride,rectOverride){
   return new Promise((resolve,reject)=>{
     const img=imgOverride||photoImgEl||$("photoImg");
@@ -1717,11 +1748,21 @@ async function runOcr(full){
     if(!window.Tesseract)throw new Error("OCR-Bibliothek (Tesseract) konnte nicht geladen werden. Für die Foto-Erkennung ist Internet nötig – oder tippe die Adresse unten selbst ein.");
     const canvas=await makeOcrCanvas(full);
     status.textContent="Erkenne Adresse … (kann 10–30 Sek. dauern)";
-    const text=await ocrCanvasToText(canvas,m=>{
+    let text=await ocrCanvasToText(canvas,m=>{
       if(m.status==="recognizing text"&&m.progress!=null){bar.style.width=Math.round(8+m.progress*88)+"%";status.textContent="Erkenne Adresse … "+Math.round(m.progress*100)+"%";}
     });
     bar.style.width="100%";
     if(!text)throw new Error("Keine Schrift erkannt. Markierung größer/enger um die Adresse machen oder „Ganzes Bild“ versuchen – oder Adresse unten selbst eintippen.");
+    if(!parseAddressesFromText(text,true).length){
+      status.textContent="Erste Lesart ohne Adresse – zweite Lesart mit Kontrast …";
+      try{
+        const t2=await ocrCanvasToText(binarizeCanvas(canvas),m=>{
+          if(m.status==="recognizing text"&&m.progress!=null){bar.style.width=Math.round(8+m.progress*88)+"%";status.textContent="Zweite Lesart … "+Math.round(m.progress*100)+"%";}
+        });
+        if(t2&&parseAddressesFromText(t2,true).length)text=t2;
+      }catch(e){}
+      bar.style.width="100%";
+    }
     ocrRawText=text;
     $("ocrTextArea").value=text.replace(/[|_]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
     $("ocrCandidates").innerHTML=""; $("ocrError").textContent=""; ocrCandidates=[];
@@ -1772,14 +1813,43 @@ $("ocrAddBtn").addEventListener("click",async()=>{
     if(!text){$("ocrError").textContent="Bitte zuerst Adresse eintippen oder erkennen.";return;}
     $("ocrAddBtn").disabled=true; $("ocrStatus").textContent="Suche genaue Position auf der Karte …";
     try{
-      const oneLine=text.replace(/\s+/g," ");
-      const guesses=[oneLine,...text.split("\n").map(x=>x.trim()).filter(x=>x.length>3)];
-      const seen=new Set(); let found=[]; let senderSkipped=0;
-      for(const g of guesses){
-        if(seen.has(g)||g.length<5)continue; seen.add(g);
-        if(isSenderHit(g)){senderSkipped++;continue;}
-        try{ found=await geocode(g,5); if(found.length)break; }catch(e){}
-        await sleep(300);
+      // Saubere Adressen aus dem Text herauslösen – nur diese geocoden (kein Ballast)
+      const parsedAll=parseAddressesFromText(text);
+      const attempts=[];
+      (parsedAll||[]).slice(0,4).forEach(p=>attempts.push({q:p.query,p:p}));
+      let senderSkipped=parsedAll&&parsedAll.senderSkipped?parsedAll.senderSkipped:0;
+      const cleaned=cleanOcrJunk(text);
+      cleaned.split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim())
+        .filter(x=>x.length>6&&x.length<90).slice(0,3)
+        .forEach(l=>attempts.push({q:l,p:null}));
+      const oneLine=cleaned.replace(/\s+/g," ").trim();
+      if(oneLine.length>8&&oneLine.length<200)attempts.push({q:oneLine,p:null});
+      const seen=new Set(); let found=[]; let loose=[]; let looseUsed=false;
+      for(const a of attempts){
+        if(!a.q||a.q.length<5||seen.has(a.q))continue; seen.add(a.q);
+        if(isSenderHit(a.q)){senderSkipped++;continue;}
+        let cands=[];
+        try{cands=await geocode(a.q,5);}catch(e){}
+        if(a.p&&cands.length){
+          // Gegenprüfung: Straße/Hausnummer/PLZ müssen zur gelesenen Adresse passen
+          const ev=evaluateAutoCandidates(a.p,cands);
+          if(ev.kind==="accept"){found=[ev.cand];break;}
+          if(ev.kind==="choice"){found=ev.cands;break;}
+          cands.forEach(r=>loose.push({r,s:addressMatchParts(a.p,r.address).total}));
+        }else if(!a.p&&cands.length){
+          const ok=cands.filter(r=>lineMatchesResult(a.q,r));
+          if(ok.length){found=ok;break;}
+        }
+        await sleep(1100); // faire Nominatim-Nutzung
+      }
+      if(!found.length&&loose.length){
+        const dedup=new Set();
+        loose.sort((x,y)=>y.s-x.s);
+        for(const x of loose){
+          const k=x.r.lat.toFixed(4)+","+x.r.lng.toFixed(4);
+          if(!dedup.has(k)&&found.length<3){dedup.add(k);found.push(x.r);}
+        }
+        if(found.length)looseUsed=true;
       }
       if(!found.length){
         $("ocrError").textContent=senderSkipped
@@ -1793,7 +1863,9 @@ $("ocrAddBtn").addEventListener("click",async()=>{
         $("ocrAddBtn").disabled=false; $("ocrStatus").textContent=""; return;
       }
       renderOcrCandidates(clean);
-      $("ocrStatus").textContent="Bitte den richtigen Treffer antippen und dann noch einmal auf „Hinzufügen“ tippen.";
+      $("ocrStatus").textContent=looseUsed
+        ?"Kein exakter Treffer – bitte genau prüfen und den richtigen antippen, dann noch einmal auf „Hinzufügen“ tippen."
+        :"Bitte den richtigen Treffer antippen und dann noch einmal auf „Hinzufügen“ tippen.";
     }catch(e){ $("ocrError").textContent="Suche gerade nicht möglich (Internet?)."; }
     $("ocrAddBtn").disabled=false; return;
   }
@@ -1810,18 +1882,25 @@ function normMatch(s){
     .replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 }
 function parseAddressesFromText(text,raw){
+  text=cleanOcrJunk(text);
   const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
-  const suffix="(?:straße|strasse|str\\.|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)";
+  const suffix="(?:straße|strasse|str\\.|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)";
+  const suffixEnd=/(?:straße|strasse|str|weg|platz|allee|ring|damm|ufer|gasse|chaussee|promenade|stieg)\.?$/i;
   const nrPat="\\d{1,5}\\s*(?:[-–]\\s*\\d{1,5})?\\s*[a-zA-Z]?";
-  const streetRe=new RegExp("((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,2}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")\\s+("+nrPat+")","i");
+  const streetRe=new RegExp("((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,2}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")\\s*("+nrPat+")","i");
   const prefixRe=new RegExp("\\b((?:am|an der|an dem|zum|zur|im|in der|auf dem|vor dem)\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+(?:\\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]+){0,2})\\s+("+nrPat+")","i");
+  const nrFirstRe=new RegExp("(?:^|[\\s,;:])(\\d{1,5}\\s*[a-zA-Z]?)\\s+((?:[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*\\s+){0,1}[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\\-]*?"+suffix+")","i");
   const plainRe=/^([A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*(?:\s+[A-ZÄÖÜ][A-Za-zÄÖÜäöüß0-9.\-]*){0,2})\s+(\d{1,5}\s*[a-zA-Z]?)$/;
   const plzRe=/\b(\d{5})\s+([A-ZÄÖÜ][a-zäöüß]+(?:[- ][A-ZÄÖÜ][a-zäöüß]+){0,2})/;
+  const plzReLoose=/\b(\d{4,5})\s*([A-ZÄÖÜ][a-zäöüß]{2,}(?:[- ][A-ZÄÖÜ][a-zäöüß]+){0,2})/;
+  const numLineRe=/^\d{1,5}\s*(?:[-–]\s*\d{1,5})?\s*[a-z]?$/;
   function findPlzAround(idx){
-    const order=[idx,idx+1,idx-1,idx+2,idx-2];
+    const order=[idx,idx+1,idx-1,idx+2,idx-2,idx+3,idx-3];
     for(const j of order){
       if(j<0||j>=lines.length)continue;
-      const m=lines[j].match(plzRe);
+      let m=lines[j].match(plzRe);
+      if(m&&m[1]!=="00000")return{plz:m[1],city:m[2].trim()};
+      m=lines[j].match(plzReLoose);
       if(m&&m[1]!=="00000")return{plz:m[1],city:m[2].trim()};
     }
     return null;
@@ -1847,12 +1926,21 @@ function parseAddressesFromText(text,raw){
     out.push({street,nr,plz:plz?plz.plz:"",city:plz?plz.city:"",query,sender:flags.sender,cfgSender:!!cfg,recipient:flags.recipient,score:3+(plz?3:0)+(plz?1:0)+(flags.recipient?1:0)});
   }
   lines.forEach((line,i)=>{
-    let m=line.match(streetRe);
-    if(m){pushCand(m[1],m[2],i);return;}
-    m=line.match(prefixRe);
-    if(m){pushCand(m[1],m[2],i);return;}
-    m=line.match(plainRe);
-    if(m&&findPlzAround(i)&&/[A-ZÄÖÜ]/.test(m[1]))pushCand(m[1],m[2],i);
+    // Varianten: Zeile allein, Zeile+Nummer-Nachfolgezeile, Vorgängerzeile+Zeile
+    const variants=[{t:line,idx:i}];
+    const nx=lines[i+1]||"";
+    if(nx&&numLineRe.test(nx)&&suffixEnd.test(line))variants.push({t:line+" "+nx,idx:i});
+    if(i>0&&numLineRe.test(line)&&suffixEnd.test(lines[i-1]))variants.push({t:lines[i-1]+" "+line,idx:i-1});
+    for(const v of variants){
+      let m=v.t.match(streetRe);
+      if(m){pushCand(m[1],m[2],v.idx);break;}
+      m=v.t.match(prefixRe);
+      if(m){pushCand(m[1],m[2],v.idx);break;}
+      m=v.t.match(nrFirstRe);
+      if(m){pushCand(m[2],m[1],v.idx);break;}
+      m=v.t.match(plainRe);
+      if(m&&findPlzAround(v.idx)&&/[A-ZÄÖÜ]/.test(m[1])){pushCand(m[1],m[2],v.idx);break;}
+    }
   });
   if(raw)return out;
   const hasCfg=senderAddr&&senderNorm.length>=5;
@@ -1876,6 +1964,17 @@ function addressMatchParts(p,a){
   const city=normMatch(a.city||a.town||a.village||a.municipality||""),pc=normMatch(p.city||"");
   if(city&&pc&&(city===pc||pc.includes(city)||city.includes(pc)))parts.total+=1;
   return parts;
+}
+function lineMatchesResult(line,r){
+  const a=(r&&r.address)||{};
+  const ln=normMatch(line);
+  const road=normMatch(a.road||"");
+  if(!ln||!road)return false;
+  const toks=ln.split(" ").filter(w=>w.length>=5);
+  if(!toks.some(w=>road.includes(w)||w.includes(road)))return false;
+  const plz=line.match(/\b\d{4,5}\b/);
+  if(plz&&a.postcode&&String(a.postcode)!==plz[0])return false;
+  return true;
 }
 function evaluateAutoCandidates(parsed,cands){
   if(!cands||!cands.length)return{kind:"none"};
@@ -1923,7 +2022,7 @@ function renderAutoList(){
     });
     const canMark=!autoRunning&&it.status!=="reading"&&i<photoQueue.length;
     const showMark=canMark&&(it.status==="failed"||((it.addresses||[]).some(a=>a.status==="failed"||a.status==="choice")));
-    return `<div class="autoitem"><img src="${photoQueue[i]?photoQueue[i].url:""}" alt="Foto ${i+1}"><div style="flex:1;min-width:0"><b style="font-size:13.5px">Foto ${i+1}</b><div class="autostat">${inner}</div>${addrHtml}${showMark?`<button type="button" class="markbtn" data-mark-photo="${i}">Selbst markieren statt automatisch</button>`:""}</div></div>`;
+    return `<div class="autoitem"><img src="${photoQueue[i]?photoQueue[i].url:""}" alt="Foto ${i+1}"><div style="flex:1;min-width:0"><b style="font-size:13.5px">Foto ${i+1}</b><div class="autostat">${inner}</div>${it.rawText?`<div class="autostat" style="color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Text: ${esc(it.rawText)}</div>`:""}${addrHtml}${showMark?`<button type="button" class="markbtn" data-mark-photo="${i}">Selbst markieren statt automatisch</button>`:""}</div></div>`;
   }).join("");
   const doneBtn=$("autoDoneBtn");
   if(autoRunning){doneBtn.disabled=true;doneBtn.textContent="Bitte warten – Erkennung läuft …";}
@@ -1984,10 +2083,20 @@ async function autoProcessQueue(){
       setStatus("Foto "+(i+1)+" von "+photoQueue.length+": Text wird gelesen …");
       const img=await loadImageEl(photoQueue[i].url);
       const canvas=await makeOcrCanvas(true,img,null);
-      const text=await ocrCanvasToText(canvas,m=>{
+      let text=await ocrCanvasToText(canvas,m=>{
         if(m.status==="recognizing text"&&m.progress!=null)setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · Erkennung "+Math.round(m.progress*100)+"%");
       });
       if(autoCancel){item.status="failed";item.detail="Abgebrochen.";continue;}
+      if(!parseAddressesFromText(text,true).length){
+        setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · zweite Lesart (Kontrast) …");
+        try{
+          const t2=await ocrCanvasToText(binarizeCanvas(canvas),m=>{
+            if(m.status==="recognizing text"&&m.progress!=null)setStatus("Foto "+(i+1)+"/"+photoQueue.length+" · zweite Lesart "+Math.round(m.progress*100)+"%");
+          });
+          if(t2&&parseAddressesFromText(t2,true).length)text=t2;
+        }catch(e){}
+      }
+      item.rawText=String(text||"").replace(/\s+/g," ").trim().slice(0,150);
       const parsedAll=parseAddressesFromText(text);
       const parsedList=parsedAll.slice(0,8);
       if(!parsedList.length){
