@@ -109,13 +109,17 @@ zusammen im selben Ordner bleiben.
 - **Adresssuche (Nominatim):** faire Nutzung wird automatisch eingehalten
   (höchstens ~1 Anfrage/Sekunde beim Listen-Import). Hausnummern-Genauigkeit hängt
   von den OpenStreetMap-Daten ab.
-- **Foto-Erkennung:** läuft lokal im Browser (Tesseract, Deutsch). Die
-  Vollauto-Erkennung sucht im Text nach Adress-Mustern (Straße + Hausnummer +
-  PLZ/Ort) und gleicht Hausnummer/PLZ mit dem Kartentreffer ab: Nur sichere Treffer
-  werden automatisch übernommen, unsichere musst du antippen, und jeder übernommene
-  Stopp lässt sich in der Liste löschen. Am zuverlässigsten wird sie, wenn die
-  Adresse auf dem Foto groß, gerade und gut lesbar ist. Im Zweifel bleibt die
-  Hand-Markierung als Fallback.
+- **Foto-Erkennung:** läuft lokal im Browser (Tesseract, Deutsch). Der erkannte Text
+  wird vor der Suche gereinigt – Telefonnummern, E-Mails, URLs und andere Ballast-Zeilen
+  fallen raus, die Adresse wird aus dem Rauschen herausgelöst (auch über Zeilenumbrüche
+  hinweg, „Hauptstr.5“ ohne Leerzeichen, „str“ ohne Punkt, Nummer vor der Straße,
+  „45127Essen“ ohne Leerzeichen). Nur saubere Adress-Strings gehen an die Kartensuche,
+  und jeder Treffer wird vor dem Vorschlag gegen Straße/Hausnummer/PLZ gegengeprüft:
+  Nur sichere Treffer werden automatisch übernommen, unsichere musst du antippen, und
+  jeder übernommene Stopp lässt sich in der Liste löschen. Ohne Markieren probiert die
+  App bei Bedarf eine zweite Lesart mit höherem Kontrast, und der erkannte Text steht
+  pro Foto zum Nachlesen. Am zuverlässigsten wird sie, wenn die Adresse auf dem Foto
+  groß, gerade und gut lesbar ist. Im Zweifel bleibt die Hand-Markierung als Fallback.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
