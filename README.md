@@ -28,6 +28,12 @@ Alles bleibt lokal auf dem Gerät gespeichert (kein Account, kein Server).
 - **Adresse eintippen** mit Live-Vorschlag (Nominatim).
 - **Liste einfügen:** eine Adresse pro Zeile (aus WhatsApp, Excel, Nachricht) – wird
   nacheinander gesucht.
+- **Absender-Adresse** (in den Einstellungen hinterlegen): Die Adresse, die auf deinen
+  Etiketten als Absender steht, erkennt die App bei Foto und Liste – auch wenn drumherum
+  viel anderer Text steht – und nimmt sie nie als Stopp (wörtlich im Text, per
+  Straßen-/Hausnummern-/PLZ-Abgleich, über die Wort-Heuristik Absender/Retoure, auch in
+  der Auto-Erkennung und beim Listen-Einfügen). Bei „Foto markieren“ kannst du sie mit
+  einem Klick bewusst doch hinzufügen.
 - **Notiz pro Stopp** (z. B. „Klingel, 2. Etage“), Reihenfolge per Griff ziehen ändern.
 - Duplikate werden erkannt („Trotzdem hinzufügen“ überschreibbar).
 
@@ -44,7 +50,8 @@ Alles bleibt lokal auf dem Gerät gespeichert (kein Account, kein Server).
 - **Routen-Vorschau:** dunkle Karte mit oranger Route – sie erscheint oben im Panel und
   wird beim Runterscrollen eingeklappt, beim Hochscrollen wieder eingeblendet.
 - **Einstellungen:** Reihenfolge „Schnellste“ oder „Kürzeste“, Darstellung
-  „Hell / Dunkel / System“, eigener Startpunkt (Lager/Zuhause), alles löschen.
+  „Hell / Dunkel / System“, eigener Startpunkt (Lager/Zuhause),
+  Absender-Adresse hinterlegen, alles löschen.
 
 ## Design
 
