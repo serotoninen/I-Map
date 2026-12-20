@@ -2364,12 +2364,14 @@ function parseAddressesFromText(text,raw){
     nr=String(nr||"").replace(/\s+/g,"").trim();
     if(!street||!nr)return;
     const plz=findPlzAround(idx);
+    if(plz&&nr===plz.plz)return; // PLZ als Hausnummer gelesen („51647 Gummersbach“) – keine Adresse
+    const city=plz?String(plz.city||"").replace(/([a-zäöüß])([A-ZÄÖÜ])/g,"$1 $2"):"";
     const key=normMatch(street)+"|"+nr+"|"+(plz?plz.plz:"");
     if(seen.has(key))return; seen.add(key);
     const flags=contextFlags(idx);
-    const query=street+" "+nr+(plz?(" "+plz.plz+" "+plz.city):"");
+    const query=street+" "+nr+(plz?(" "+plz.plz+" "+city):"");
     const cfg=isSenderParts(street,nr,plz?plz.plz:"")||(senderNorm&&senderNorm.length>=5&&normMatch(query).includes(senderNorm));
-    out.push({street,nr,plz:plz?plz.plz:"",city:plz?plz.city:"",query,sender:flags.sender,cfgSender:!!cfg,recipient:flags.recipient,score:3+(plz?3:0)+(plz?1:0)+(flags.recipient?1:0)});
+    out.push({street,nr,plz:plz?plz.plz:"",city,query,sender:flags.sender,cfgSender:!!cfg,recipient:flags.recipient,score:3+(plz?3:0)+(plz?1:0)+(flags.recipient?1:0)});
   }
   lines.forEach((line,i)=>{
     // Varianten: Zeile allein, Zeile+Nummer-Nachfolgezeile, Vorgängerzeile+Zeile
@@ -2473,23 +2475,34 @@ async function plzFirstSearch(p,geo,opts){
   const reg=region[0];
   const vb=viewboxFromBbox(reg.bbox);
   if(!vb)return null;
-  const qs=[];
-  if(p.nr)qs.push(p.street+" "+p.nr);
-  qs.push(p.street);
   const loose=[];
-  for(let i=0;i<qs.length;i++){
-    if(pause)await sleep(pause);
-    let cands=[];
-    try{cands=await geo(qs[i],5,Object.assign({viewbox:vb,bounded:true},extra));}catch(e){}
-    if(cands.length){
-      // Im Umfeld der PLZ können beliebige Straßen liegen – nur echte Straßentreffer zählen
-      const withStreet=cands.map(c=>({c,parts:addressMatchParts(p,c.address)})).filter(x=>x.parts.street);
-      if(withStreet.length){
-        const ev=evaluateAutoCandidates(p,withStreet.map(x=>x.c));
-        if(ev.kind==="accept")return{kind:"accept",cand:ev.cand,score:ev.score,region:reg};
-        withStreet.forEach(x=>{if(x.parts.total>=6&&x.parts.plz)loose.push({r:x.c,s:x.parts.total});});
+  const tryStreet=async(street)=>{
+    const qs=[];
+    if(p.nr)qs.push(street+" "+p.nr);
+    qs.push(street);
+    for(let i=0;i<qs.length;i++){
+      if(pause)await sleep(pause);
+      let cands=[];
+      try{cands=await geo(qs[i],5,Object.assign({viewbox:vb,bounded:true},extra));}catch(e){}
+      if(cands.length){
+        // Im Umfeld der PLZ können beliebige Straßen liegen – nur echte Straßentreffer zählen
+        const withStreet=cands.map(c=>({c,parts:addressMatchParts(p,c.address)})).filter(x=>x.parts.street);
+        if(withStreet.length){
+          const ev=evaluateAutoCandidates(p,withStreet.map(x=>x.c));
+          if(ev.kind==="accept")return{kind:"accept",cand:ev.cand,score:ev.score,region:reg};
+          withStreet.forEach(x=>{if(x.parts.total>=6&&x.parts.plz)loose.push({r:x.c,s:x.parts.total});});
+        }
       }
     }
+    return null;
+  };
+  const first=await tryStreet(p.street);
+  if(first)return first;
+  // OCR liest „1“ am Straßenende oft als „l/I“ („Lepperhammerl7“) – nur bei Misserfolg ohne das letzte l/I suchen
+  const alt=String(p.street).replace(/[lI]$/,"");
+  if(!loose.length&&alt&&alt!==p.street&&alt.length>=4){
+    const second=await tryStreet(alt);
+    if(second)return second;
   }
   if(loose.length){
     const seen=new Set(),out=[];
