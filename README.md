@@ -143,6 +143,10 @@ zusammen im selben Ordner bleiben.
   OCR-Verwechslungen bei Ziffern werden mitgerechnet („S1766“ =51766), und ist das
   GPS aktiv, wird unter den getesteten Treffern automatisch der nächstgelegene
   übernommen – als Zusteller ist man ja vor Ort.
+  Drei weitere allgemeine OCR-Fallen sind abgefangen: Eine erkannte PLZ wird nie als
+  Hausnummer durchgereicht („51647 Gummersbach“), angehängte Ortsteile am Stadtnamen
+  („GummersbachFlaberg“) werden getrennt mitgesucht, und liest die OCR ein Straßen-„1“
+  als „l/I“ („Lepperhammerl7“), sucht die Erkennung automatisch ohne das letzte l/I weiter.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
