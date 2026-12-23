@@ -57,6 +57,7 @@ input,textarea{transition:border-color .18s ease,box-shadow .18s ease,background
 :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:8px}
 ::selection{background:var(--accent);color:#fff}
 
+.micbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 #busy{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:3000;transition:width .35s var(--ease);opacity:0}
 #busy.on{opacity:1;width:65%}
 #busy.done{width:100%;opacity:0}
@@ -491,6 +492,15 @@ textarea.ta:focus{border-color:var(--accent)}
         </div>
         <div class="startcurrent" id="senderCurrent">Noch kein Absender hinterlegt.</div>
       </div>
+      <div class="setrow" style="display:block">
+        <b>Gespeicherte Adressen</b><br>
+        <small style="margin:6px 0 9px" id="storageInfo">Wird geladen …</small>
+        <div class="photorow" style="justify-content:flex-start">
+          <button class="smallbtn" id="exportStopsBtn" type="button"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Liste sichern</button>
+          <button class="smallbtn" id="importStopsBtn" type="button"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Liste laden</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
       <div class="setrow danger"><div class="grow"><b>Alle Adressen löschen</b><small>Leert Stopp-Liste und übergebene Stopps.</small></div>
         <button id="clearAllBtn" type="button">Löschen</button></div>
     </div>
@@ -548,7 +558,10 @@ textarea.ta:focus{border-color:var(--accent)}
     <div class="ocrstatus" id="ocrStatus"></div>
     <div id="ocrResultWrap" style="display:none;margin-top:14px">
       <b style="display:block;margin-bottom:8px;display:flex;align-items:center;gap:8px"><svg class="btnico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Erkannte Adresse – bitte kurz prüfen:</b>
-      <textarea class="ta" id="ocrTextArea" rows="3"></textarea>
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <textarea class="ta" id="ocrTextArea" rows="3" style="flex:1;min-width:0"></textarea>
+        <button class="smallbtn micbtn" id="ocrMicBtn" type="button" aria-pressed="false" title="Adresse einsprechen" style="margin-top:2px;white-space:nowrap"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Einsprechen</button>
+      </div>
       <div id="ocrCandidates" style="margin-top:6px"></div>
       <div id="ocrError" style="color:var(--danger);font-size:13px;margin-top:8px;line-height:1.45"></div>
       <div class="photorow" style="margin-top:13px">
@@ -560,7 +573,7 @@ textarea.ta:focus{border-color:var(--accent)}
       <button class="smallbtn" id="skipPhotoBtn" type="button">Foto überspringen</button>
       <button class="smallbtn" id="manualPhotoBtn" type="button"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Adresse selbst eintippen</button>
     </div>
-    <p class="kbdhint">Die Erkennung läuft direkt auf deinem Gerät (PaddleOCR, Deutsch). Einmalig wird dafür das Modell geladen – danach geht’s auch offline. Tipp: erst „Adresse automatisch finden“ probieren; wenn’s klemmt, selbst markieren (Ecken ziehen, Vergrößern/Verkleinern).</p>
+    <p class="kbdhint">Die Erkennung läuft direkt auf deinem Gerät (PaddleOCR, Deutsch). Einmalig wird dafür das Modell geladen – danach geht’s auch offline. Tipp: erst „Adresse automatisch finden“ probieren; wenn’s klemmt, Adresse eintippen oder mit dem Mikrofon einsprechen – oder selbst markieren (Ecken ziehen, Vergrößern/Verkleinern).</p>
   </div>
 </div>
 
@@ -571,6 +584,9 @@ textarea.ta:focus{border-color:var(--accent)}
     <h2><span class="ico"><svg class="btnico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span> Mehrere Adressen einfügen</h2>
     <p class="sub">Eine Adresse pro Zeile einfügen (z. B. aus WhatsApp, Excel oder einer Nachricht kopiert). Die App sucht jede Adresse nacheinander und nimmt den besten Treffer. Danach berechnet sie auf Wunsch die beste Reihenfolge.</p>
     <textarea class="ta" id="pasteArea" rows="7" placeholder="Musterstraße 12, 45127 Essen&#10;An der Papenburg 9, 45141 Essen&#10;…"></textarea>
+    <div style="margin-top:8px">
+      <button class="smallbtn micbtn" id="pasteMicBtn" type="button" aria-pressed="false" style="white-space:nowrap"><svg class="btnico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Adressen einsprechen (eine pro Satz)</button>
+    </div>
     <div class="progressbar" id="pasteProgressWrap"><i id="pasteBar"></i></div>
     <div class="ocrstatus" id="pasteStatus"></div>
     <button class="bigbtn" id="pasteAddBtn" type="button" style="margin-top:12px">Alle Zeilen hinzufügen</button>
@@ -656,24 +672,48 @@ let lastFixByCalc=null;
 let settings={mode:"fastest"};
 let routeData=null;           // {primary, points:[{lat,lng,label}]}
 let routeSaving=null;         // {seconds, meters}
+let savedAt=0;                // Zeitpunkt des letzten erfolgreichen Speicherns
 
 function saveState(){
-  try{ localStorage.setItem("lieferroute-v1",JSON.stringify({stops:stops.map(s=>{
-    let poly=null;
-    try{ if(s.polygon&&JSON.stringify(s.polygon).length<25000)poly=s.polygon; }catch(e){}
-    return{id:s.id,label:s.label,lat:s.lat,lng:s.lng,note:s.note||"",state:s.state,handedAt:s.handedAt||null,polygon:poly,bbox:s.bbox||null};
-  }),customStart,sender:senderAddr,settings})); }catch(e){}
+  try{
+    savedAt=Date.now();
+    localStorage.setItem("lieferroute-v1",JSON.stringify({stops:stops.map(s=>{
+      let poly=null;
+      try{ if(s.polygon&&JSON.stringify(s.polygon).length<25000)poly=s.polygon; }catch(e){}
+      return{id:s.id,label:s.label,lat:s.lat,lng:s.lng,note:s.note||"",state:s.state,handedAt:s.handedAt||null,polygon:poly,bbox:s.bbox||null};
+    }),customStart,sender:senderAddr,settings,savedAt}));
+    updateStorageLabel();
+  }catch(e){}
 }
 function loadState(){
   try{ const raw=localStorage.getItem("lieferroute-v1"); if(!raw)return; const d=JSON.parse(raw);
-    if(Array.isArray(d.stops))stops=d.stops.filter(s=>isFinite(s.lat)&&isFinite(s.lng));
-    if(d.customStart&&isFinite(d.customStart.lat))customStart=d.customStart;
+    if(Array.isArray(d.stops))stops=d.stops.filter(s=>s&&typeof s.lat==="number"&&typeof s.lng==="number"&&isFinite(s.lat)&&isFinite(s.lng));
+    if(d.customStart&&typeof d.customStart.lat==="number"&&isFinite(d.customStart.lat))customStart=d.customStart;
     if(d.sender)senderAddr=String(d.sender);
     if(d.settings)settings=Object.assign(settings,d.settings);
+    if(d.savedAt)savedAt=Number(d.savedAt)||0;
   }catch(e){}
 }
 loadState();
 rebuildSenderIndex();
+/* Speicher-Sicherheit: Seite darf nie „still“ verlieren, was gespeichert wurde.
+   persist() bittet das System, den Speicher nicht bei Speicherdruck zu leeren;
+   pagehide/visibilitychange fangen das Schließen aus dem Hintergrund ab. */
+function updateStorageLabel(){
+  try{
+    const el=$("storageInfo"); if(!el)return;
+    if(!stops.length){el.textContent="Noch keine Adresse gespeichert.";return;}
+    let hh="–";
+    if(savedAt){const t=new Date(savedAt);hh=String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0");}
+    el.textContent=stops.length+(stops.length===1?" Adresse":" Adressen")+" auf diesem Gerät gespeichert · Stand: "+hh+".";
+  }catch(e){}
+}
+updateStorageLabel();
+try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{}); }catch(e){}
+try{
+  window.addEventListener("pagehide",()=>{try{saveState();}catch(e){}});
+  document.addEventListener("visibilitychange",()=>{try{if(document.visibilityState==="hidden")saveState();}catch(e){}});
+}catch(e){}
 
 /* ============== Karte ============== */
 if(!window.L){ toast("Karten-Bibliothek (Leaflet) nicht geladen – bitte Internet prüfen und Seite neu laden."); return; }
@@ -990,6 +1030,46 @@ $("clearAllBtn").addEventListener("click",()=>{
   const old=stops; stops=[]; routeData=null;
   saveState();renderStops();drawMarkers();clearRouteDrawing();$("routeCard").style.display="none";
   toast("Liste geleert.",{label:"Rückgängig",fn:()=>{stops=old;saveState();renderStops();drawMarkers();scheduleRecalc(400);}});
+});
+
+/* ============== Liste sichern / laden (Backup gegen Speicher-Verlust) ============== */
+$("exportStopsBtn").addEventListener("click",()=>{
+  if(!stops.length){toast("Noch keine Adresse zum Sichern.");return;}
+  try{
+    const data=localStorage.getItem("lieferroute-v1")||JSON.stringify({stops:[]});
+    const blob=new Blob([data],{type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="lieferroute-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove();}catch(e){}},500);
+    toast("Liste gesichert – die Datei liegt bei deinen Downloads.");
+  }catch(e){toast("Sichern nicht möglich – bitte später nochmal versuchen.");}
+});
+$("importStopsBtn").addEventListener("click",()=>{$("importFile").click();});
+$("importFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];
+  try{e.target.value="";}catch(err){}
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(String(r.result||""));
+      if(!d||!Array.isArray(d.stops))throw new Error("Format");
+      const valid=d.stops.filter(x=>x&&typeof x.lat==="number"&&typeof x.lng==="number"&&isFinite(x.lat)&&isFinite(x.lng));
+      if(!valid.length)throw new Error("keine Stopps");
+      if(stops.length&&!confirm("Geladene Liste ersetzt die aktuellen "+stops.length+" Adressen. Weiter?"))return;
+      stops=valid;
+      if(d.customStart&&isFinite(d.customStart.lat))customStart=d.customStart;
+      if(d.sender){senderAddr=String(d.sender);rebuildSenderIndex();updateSenderLabel();}
+      routeData=null;
+      saveState(); renderStops(); drawMarkers(); clearRouteDrawing();
+      if(openStops().length>=2)scheduleRecalc(700);
+      toast(valid.length+" Adressen geladen.");
+    }catch(err){toast("Datei nicht lesbar – erwartet wird ein von der App erstelltes Sicherungs-JSON.");}
+  };
+  r.onerror=()=>toast("Datei konnte nicht gelesen werden.");
+  r.readAsText(f);
 });
 
 /* ============== Marker & Haus-Anzeige ============== */
@@ -2144,6 +2224,19 @@ async function runOcr(full){
       }catch(e){}
       bar.style.width="100%";
     }
+    const parsedOK=parseAddressesFromText(text,true).length>0;
+    if(!parsedOK){
+      // Nichts Erkanntes: direkter Notfallweg – freies Feld zum Eintippen oder Einsprechen
+      ocrRawText="";
+      $("ocrTextArea").value="";
+      $("ocrTextArea").placeholder="z. B. Musterstraße 12, 45127 Essen";
+      $("ocrCandidates").innerHTML=""; $("ocrError").textContent=""; ocrCandidates=[];
+      $("ocrResultWrap").style.display="block";
+      $("ocrButtons").style.display="none";
+      status.textContent="Keine Adresse erkannt – bitte unten eintippen oder auf „Einsprechen“ tippen.";
+      $("ocrTextArea").focus();
+      return;
+    }
     ocrRawText=text;
     $("ocrTextArea").value=text.replace(/[|_]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
     $("ocrCandidates").innerHTML=""; $("ocrError").textContent=""; ocrCandidates=[];
@@ -2154,9 +2247,11 @@ async function runOcr(full){
     $("ocrTextArea").focus();
   }catch(err){
     status.textContent="";
+    ocrRawText="";
     $("ocrError").textContent=err.message||"Erkennung fehlgeschlagen.";
     $("ocrResultWrap").style.display="block";
-    $("ocrTextArea").value=ocrRawText||"";
+    $("ocrTextArea").value="";
+    $("ocrTextArea").placeholder="z. B. Musterstraße 12, 45127 Essen";
     $("ocrButtons").style.display="grid";
   }finally{
     $("ocrBtn").disabled=false;$("ocrFullBtn").disabled=false;$("autoFindBtn").disabled=false;
@@ -2167,7 +2262,7 @@ $("ocrBtn").addEventListener("click",()=>runOcr(false));
 $("autoFindBtn").addEventListener("click",async()=>{
   await runOcr(true);
   if(!ocrRawText||!parseAddressesFromText(ocrRawText,true).length){
-    if(!$("ocrError").textContent)$("ocrError").textContent="Keine Adresse gefunden – bitte selbst markieren oder unten eintippen.";
+    if(!$("ocrError").textContent)$("ocrError").textContent="Keine Adresse gefunden – unten eintippen oder einsprechen. Oder „← Nochmal markieren“ und die Adresse auf dem Foto markieren.";
     return;
   }
   $("ocrAddBtn").click();
@@ -2186,6 +2281,57 @@ $("ocrTextArea").addEventListener("input",()=>{
   // Wenn der Text geändert wurde, alte Treffervorschläge verwerfen und neu suchen
   if(ocrCandidates.length){ ocrCandidates=[]; $("ocrCandidates").innerHTML=""; $("ocrStatus").textContent=""; }
 });
+
+/* ============== Einsprechen (Web Speech API, de-DE, ohne API-Schlüssel) ============== */
+const SRClass=window.SpeechRecognition||window.webkitSpeechRecognition;
+let dictation=null; // {rec,btn}
+function stopDictation(){ if(dictation){try{dictation.rec.stop();}catch(e){}} }
+function startDictation(ta,btn,newline){
+  if(!SRClass){toast("Einsprechen wird von diesem Browser nicht unterstützt – bitte Chrome auf Android oder Safari auf iPhone nutzen.");return;}
+  if(dictation&&dictation.btn===btn){stopDictation();return;} // zweiter Tipp = Stopp
+  stopDictation();
+  try{
+    const rec=new SRClass();
+    rec.lang="de-DE"; rec.continuous=true; rec.interimResults=true;
+    let base=String(ta.value||"");
+    if(newline){ if(base&&!/\n$/.test(base))base+="\n"; }
+    else if(base&&!/\s$/.test(base))base+=" ";
+    let finalPart="",interPart="",timer=null;
+    const paint=()=>{ta.value=base+finalPart+interPart;};
+    const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{rec.stop();}catch(e){}},3500);};
+    rec.onresult=e=>{
+      interPart="";
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const t=e.results[i][0].transcript;
+        if(e.results[i].isFinal)finalPart+=t; else interPart+=t;
+      }
+      paint(); arm();
+    };
+    const done=()=>{
+      clearTimeout(timer);
+      if(dictation&&dictation.rec===rec)dictation=null;
+      btn.setAttribute("aria-pressed","false");
+      try{ta.focus();}catch(e){}
+    };
+    rec.onend=done;
+    rec.onerror=ev=>{
+      done();
+      if(ev.error==="not-allowed"||ev.error==="service-not-allowed")toast("Mikrofon-Zugriff ist blockiert – bitte im Browser für diese Seite erlauben.");
+      else if(ev.error!=="aborted")toast("Einsprechen nicht möglich ("+ev.error+").");
+    };
+    dictation={rec,btn};
+    btn.setAttribute("aria-pressed","true");
+    rec.start();
+    arm();
+    toast("Sprich jetzt die Adresse … nach kurzer Pause hört die App automatisch auf.");
+  }catch(e){toast("Einsprechen nicht möglich.");}
+}
+(function(){
+  const mic=$("ocrMicBtn"),pmic=$("pasteMicBtn");
+  if(!SRClass){ if(mic)mic.style.display="none"; if(pmic)pmic.style.display="none"; return; }
+  if(mic)mic.addEventListener("click",()=>startDictation($("ocrTextArea"),mic,false));
+  if(pmic)pmic.addEventListener("click",()=>startDictation($("pasteArea"),pmic,true));
+})();
 function renderOcrCandidates(list){
   ocrCandidates=list; ocrSelectedIdx=0;
   $("ocrCandidates").innerHTML=list.map((r,i)=>`<button type="button" class="cand ${i===0?"on":""}" data-i="${i}"><span class="radio"></span><span><b>${esc(r.short)}</b><span>${esc(r.label)}</span></span></button>`).join("");
@@ -2294,7 +2440,7 @@ $("ocrAddBtn").addEventListener("click",async()=>{
       if(!found.length){
         $("ocrError").textContent=senderSkipped
           ?"Das ist die Absender-Adresse – wird bewusst nicht als Stopp übernommen. Meinst du eine andere Adresse, Schreibweise prüfen oder „← Nochmal markieren“."
-          :"Zu dieser Adresse wurde nichts gefunden."+(plzMain?(" Auch die Suche im Umfeld der PLZ "+plzMain+" blieb erfolglos."):"")+" Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort) – oder mit „← Nochmal markieren“ neu erkennen.";
+          :"Zu dieser Adresse wurde nichts gefunden."+(plzMain?(" Auch die Suche im Umfeld der PLZ "+plzMain+" blieb erfolglos."):"")+" Schreibweise prüfen (Straße, Hausnummer, PLZ/Ort)"+(!plzMain?" – bitte eine PLZ ergänzen, die Suche braucht sie fast immer":"")+" – oder mit „← Nochmal markieren“ neu erkennen.";
         $("ocrAddBtn").disabled=false; $("ocrStatus").textContent=""; return;
       }
       const clean=found.filter(r=>!isSenderHit(r.label));

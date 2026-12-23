@@ -147,6 +147,11 @@ zusammen im selben Ordner bleiben.
   Hausnummer durchgereicht („51647 Gummersbach“), angehängte Ortsteile am Stadtnamen
   („GummersbachFlaberg“) werden getrennt mitgesucht, und liest die OCR ein Straßen-„1“
   als „l/I“ („Lepperhammerl7“), sucht die Erkennung automatisch ohne das letzte l/I weiter.
+  Erkennt die Kette am Ende nichts, ist der Notfallweg direkt da: Das Eingabefeld öffnet
+  sich leer zum Eintippen – oder zum Einsprechen. Adressen lassen sich mit dem Mikrofon
+  einsprechen (Web Speech API, `de-DE`, ohne API-Schlüssel): im Foto-Dialog als eine
+  Adresse, beim Listen-Einfügen eine pro Satz; nach kurzer Pause stoppt die Aufnahme
+  automatisch. Browser ohne Sprachunterstützung blenden den Knopf aus.
 - **Google Maps:** Die Übergabe nutzt die offizielle Maps-Webadresse (bis zu
   8 Adressen pro Fahrt inklusive Startpunkt). Es ist kein Google-Account und kein
   API-Schlüssel nötig; Google Maps muss auf dem Gerät verfügbar sein (App oder Browser).
@@ -157,4 +162,9 @@ Wenige Dateien (`index.html` + `sw.js`, Vanilla-JS + Leaflet + Tesseract.js per 
 als Rückfall, PaddleOCR-ONNX-Modelle in `ocr-models/` mit onnxruntime-web),
 dazu `manifest.webmanifest`/`icon.svg` für die Installation aufs Handy. Keine
 Datenbank, kein Server-Code, keine Accounts. Adressen, Route und Einstellungen liegen
-im `localStorage` des Geräts (`lieferroute-*`).
+im `localStorage` des Geräts (`lieferroute-*`). Jede Änderung wird sofort geschrieben,
+beim Verlassen der Seite zusätzlich nachgesichert, und die App fordert beim Start
+`navigator.storage.persist()` an, damit das System den Speicher bei Speicherdruck nicht
+still leert. In den Einstellungen steht, wie viele Adressen gerade gespeichert sind
+(mit Standzeit), und „Liste sichern/laden“ exportiert oder importiert die ganze Liste
+als JSON – zurückholbar, auch wenn das Gerät den Speicher gelöscht hat.
