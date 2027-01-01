@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Schachübung – Trainingsbrett</title>
+  <meta name="description" content="Ein kostenloses Schach-Trainingsbrett für die Übung: Vollständiges Regelwerk, läuft vollständig lokal auf dem Gerät – kein Account, kein Netz nötig.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%233b5b3b'/%3E%3Ctext x='50' y='73' font-size='64' text-anchor='middle' fill='%23f4f1e8'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1><span class="logo-mark">♞</span> Schachübung – Trainingsbrett</h1>
+      <p class="subtitle">Lerne Schachregeln und spiele konkret: Alle Züge, Rochade, En passant und Umwandlung sind möglich. Trage die Figuren mit dem Finger – wie auf einem echten Brett.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-area">
+      <div class="board-frame">
+        <div id="board" class="board" aria-label="Schachbrett"></div>
+      </div>
+      <div id="status" class="status">Weiß am Zug</div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <h2>Steuerung</h2>
+        <div class="buttons">
+          <button id="btn-new" type="button">Neue Partie</button>
+          <button id="btn-flip" type="button">Brett drehen</button>
+          <button id="btn-undo" type="button">Zug rückgängig</button>
+        </div>
+        <p class="hint">Tippe eine Figur an – mögliche Felder werden markiert. Dann tippe das Zielfeld an.</p>
+      </div>
+
+      <div class="card">
+        <h2>Stand der Partie</h2>
+        <div class="captured-row">
+          <div class="captured-box">
+            <div class="captured-label">Weiß errungen:</div>
+            <div id="captured-white" class="captured-pieces"></div>
+          </div>
+          <div class="captured-box">
+            <div class="captured-label">Schwarz errungen:</div>
+            <div id="captured-black" class="captured-pieces"></div>
+          </div>
+        </div>
+        <div id="material-note" class="material-note"></div>
+      </div>
+
+      <div class="card">
+        <h2>Züge der Partie</h2>
+        <ol id="move-list" class="move-list"><li class="empty">Noch keine Züge gespielt.</li></ol>
+      </div>
+    </aside>
+  </main>
+
+  <section class="guide">
+    <details>
+      <summary>Kurze Regel-Erklärung (für die Wiederholung)</summary>
+      <div class="guide-body">
+        <p><strong>Ziel:</strong> Den gegnerischen König „Matt" setzen – er darf nicht mehr angriffsfähig stehen.</p>
+        <p><strong>Schach:</strong> Der König steht im Angriff einer gegnerischen Figur. Das muss sofort mit einem Zug beantwortet werden (Schlag des Angreifers, Deckung oder Königsweg).</p>
+        <p><strong>Matt:</strong> Der König ist im Schach und es gibt keinen legalen Zug mehr. Die Partie ist zu Ende.</p>
+        <p><strong>Patt:</strong> Es ist kein Zug mehr möglich, aber der König steht nicht im Schach – die Partie ist ein Unentschieden.</p>
+        <p><strong>Rochade:</strong> König (zwei Felder) und Turm (auf die andere Seite des Königs) bewegen sich in einem Zug – erlaubt, solange König und Turm noch nicht gezogen haben, keine Figur zwischen ihnen steht und der König nicht im Schach ist oder ein Schachfeld überquert.</p>
+        <p><strong>En passant:</strong> Ein Bauer, der gerade zwei Felder vorgestoßen ist, kann auf dem übersprungenen Feld vom gegnerischen Bauern geschlagen werden.</p>
+        <p><strong>Umwandlung:</strong> Wenn ein Bauer die letzte Reihe erreicht, wird er zum Damen, Turm, Läufer oder Springer umgewandelt. In dieser App wird standardmäßig zur Dame umgewandelt.</p>
+        <p class="privacy">Die Partie bleibt vollständig auf deinem Gerät. Es wird nichts hochgeladen und kein Account benötigt.</p>
+      </div>
+    </details>
+  </section>
+
+  <footer class="site-footer">
+    <p>Schachübung – ein lokales Trainingsbrett. Alles läuft in diesem Browser, ohne Server.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
