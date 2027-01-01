@@ -1,6 +1,8 @@
 // Schach-Trainingsbrett – Spiellogik über die lokale chess.js-Bibliothek.
 // Alles läuft clientseitig, es wird keine Netzwerkanfrage gestellt.
+// Bots werden über bots.js (lokaler Stockfish-Worker) gespielt.
 import { Chess } from './vendor/chess.js';
+import { getBotMove, randomBehavior } from './bots.js';
 
 const FILES = 'abcdefgh';
 const GLYPH = {
@@ -13,6 +15,14 @@ let selected = null;      // Currently selected square, e.g. "e2"
 let flipped = false;      // Board shown from black's perspective
 let lastMove = null;      // Last move {from, to}
 
+// Bot-Zustände
+let botMode = false;      // Gegen Bot statt 2 Spieler
+let botElo = 800;
+let botColor = 'w';       // Farbe des Bots
+let botBehavior = null;   // zufällig pro Partie: aggressiv / defensiv / ...
+let botThinking = false;  // Bot currently computing a move
+let gameGeneration = 0;   // Erkennt Partie-Neustarts während einer laufenden Bot-Suche
+
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
 const moveListEl = document.getElementById('move-list');
@@ -20,28 +30,119 @@ const capturedWhiteEl = document.getElementById('captured-white');
 const capturedBlackEl = document.getElementById('captured-black');
 const materialNoteEl = document.getElementById('material-note');
 
+const modeHumanRadio = document.getElementById('mode-human');
+const modeBotRadio = document.getElementById('mode-bot');
+const botOptionsEl = document.getElementById('bot-options');
+const eloSelect = document.getElementById('elo-select');
+const botWhiteRadio = document.getElementById('bot-white');
+const botBlackRadio = document.getElementById('bot-black');
+const botBehaviorHint = document.getElementById('bot-behavior-hint');
+
 document.getElementById('btn-new').addEventListener('click', startNewGame);
 document.getElementById('btn-flip').addEventListener('click', () => { flipped = !flipped; render(); });
 document.getElementById('btn-undo').addEventListener('click', undoMove);
 
 boardEl.addEventListener('click', onSquareClick);
 
-function startNewGame() {
-  chess = new Chess();
-  selected = null;
-  lastMove = null;
-  render();
-}
+modeHumanRadio.addEventListener('change', () => { if (modeHumanRadio.checked) setBotMode(false); });
+modeBotRadio.addEventListener('change', () => { if (modeBotRadio.checked) setBotMode(true); });
+eloSelect.addEventListener('change', () => { botElo = parseInt(eloSelect.value, 10); });
+botWhiteRadio.addEventListener('change', () => { if (botWhiteRadio.checked) botColor = 'w'; });
+botBlackRadio.addEventListener('change', () => { if (botBlackRadio.checked) botColor = 'b'; });
 
-function undoMove() {
-  if (chess.history().length > 0) {
-    chess.undo();
-    selected = null;
+function setBotMode(on) {
+  botMode = on;
+  botOptionsEl.classList.toggle('hidden', !on);
+  if (on && !botBehavior) {
+    botBehavior = randomBehavior();
+    updateBehaviorHint();
+  }
+  if (on && chess.history().length === 0) {
+    // Neue Partie direkt im Bot-Modus starten.
+    startNewGame();
+  } else {
     render();
   }
 }
 
-// ---------- Board rendering ----------
+function updateBehaviorHint() {
+  const names = {
+    aggressiv: 'aggressiv – bevorzugt Angriff und Schlag',
+    defensiv: 'defensiv – hält Material und sucht Sicherheit',
+    ausgeglichen: 'ausgeglichen – spielt die beste Bewertung',
+    chaotisch: 'chaotisch – wählt weitgehend wahllos',
+  };
+  botBehaviorHint.textContent = botBehavior
+    ? `Aktuelles Bot-Verhalten: ${names[botBehavior]}.`
+    : 'Bot-Verhalten wird zu Beginn jeder Partie neu zufällig vergeben.';
+}
+
+function startNewGame() {
+  gameGeneration++;          // Laufende Bot-Suche des alten Spiels verwerfen
+  chess = new Chess();
+  selected = null;
+  lastMove = null;
+  botThinking = false;
+  if (botMode) {
+    botBehavior = randomBehavior();
+    updateBehaviorHint();
+  }
+  render();
+  // Bot spielt evtl. den Eröffnungszug.
+  if (botMode && chess.turn() === botColor && !chess.isGameOver()) {
+    scheduleBotMove();
+  }
+}
+
+function undoMove() {
+  if (botThinking) return;
+  if (chess.history().length === 0) return;
+  gameGeneration++;          // Laufende Bot-Suche verwerfen, neues Spiel darauf aufbauen
+  // Wenn der Bot den letzten Zug gespielt hat, auch den vorherigen (Mensch) zurücknehmen,
+  // damit der Mensch wieder ziehen kann.
+  const lastColor = chess.history({ verbose: true }).slice(-1)[0].color;
+  if (botMode && lastColor === botColor && chess.history().length >= 2) {
+    chess.undo();
+  }
+  chess.undo();
+  selected = null;
+  render();
+  // Nach Rückgängig im Bot-Modus prüfen, ob der Bot wieder ziehen muss.
+  if (botMode && chess.turn() === botColor && !chess.isGameOver()) {
+    scheduleBotMove();
+  }
+}
+
+// ---------------------------------------------------------------- Bot
+
+function scheduleBotMove() {
+  if (!botMode || botThinking) return;
+  if (chess.isGameOver()) return;
+  if (chess.turn() !== botColor) return;
+  botThinking = true;
+  renderStatus();
+  const gen = gameGeneration;
+  getBotMove(chess.fen(), { elo: botElo, behavior: botBehavior })
+    .then((uci) => {
+      if (gen !== gameGeneration) return; // Partie wurde neu gestartet/umgedreht
+      botThinking = false;
+      if (uci && !chess.isGameOver()) {
+        const result = chess.move(uci);
+        if (result) {
+          lastMove = { from: result.from, to: result.to };
+          selected = null;
+        }
+      }
+      render();
+    })
+    .catch((err) => {
+      botThinking = false;
+      console.error('Bot-Fehler:', err);
+      renderStatus();
+    });
+}
+
+// ---------------------------------------------------------------- Board rendering
 
 function squareName(row, col) {
   const file = FILES[flipped ? 7 - col : col];
@@ -129,9 +230,10 @@ function findCheckSquare() {
   return null;
 }
 
-// ---------- Interaction ----------
+// ---------------------------------------------------------------- Interaction
 
 function onSquareClick(event) {
+  if (botThinking) return; // Bot ist dran – keine Eingaben.
   const cell = event.target.closest('.square');
   if (!cell) return;
   const sq = cell.dataset.square;
@@ -141,6 +243,9 @@ function onSquareClick(event) {
     render();
     return;
   }
+
+  // Im Bot-Modus darf der Mensch nur die eigene Farbe ziehen.
+  if (botMode && chess.turn() === botColor) return;
 
   const piece = pieceAt(sq);
 
@@ -183,9 +288,13 @@ function doMove(from, to) {
     selected = null;
   }
   render();
+  // Nach dem menschlichen Zug prüfen, ob der Bot ziehen muss.
+  if (botMode && !chess.isGameOver() && chess.turn() === botColor) {
+    scheduleBotMove();
+  }
 }
 
-// ---------- Side panel ----------
+// ---------------------------------------------------------------- Side panel
 
 function renderSidePanel() {
   const history = chess.history({ verbose: true });
@@ -227,6 +336,12 @@ function renderStatus() {
   let text;
   let cls = '';
   const side = chess.turn() === 'w' ? 'Weiß' : 'Schwarz';
+
+  if (botThinking) {
+    text = `Bot denkt (Elo ${botElo}, ${botBehavior})…`;
+    cls = 'warn';
+    return;
+  }
 
   if (chess.isCheckmate()) {
     text = `Schachmatt! ${chess.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt.`;

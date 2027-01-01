@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Schachübung – Trainingsbrett</title>
-  <meta name="description" content="Ein kostenloses Schach-Trainingsbrett für die Übung: Vollständiges Regelwerk, läuft vollständig lokal auf dem Gerät – kein Account, kein Netz nötig.">
+  <meta name="description" content="Ein kostenloses Schach-Trainingsbrett für die Übung: Vollständiges Regelwerk, spielbar gegen Bots mitwählbarem Elo – läuft vollständig lokal auf dem Gerät.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%233b5b3b'/%3E%3Ctext x='50' y='73' font-size='64' text-anchor='middle' fill='%23f4f1e8'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -12,7 +12,7 @@
   <header class="site-header">
     <div class="header-inner">
       <h1><span class="logo-mark">♞</span> Schachübung – Trainingsbrett</h1>
-      <p class="subtitle">Lerne Schachregeln und spiele konkret: Alle Züge, Rochade, En passant und Umwandlung sind möglich. Trage die Figuren mit dem Finger – wie auf einem echten Brett.</p>
+      <p class="subtitle">Lerne Schachregeln und spiele konkret: Alle Züge, Rochade, En passant und Umwandlung sind möglich. Trage die Figuren mit dem Finger – wie auf einem echten Brett. Gegen den Bot lässt sich der Schwierigkeitsgrad (Elo) wählen.</p>
     </div>
   </header>
 
@@ -25,6 +25,46 @@
     </section>
 
     <aside class="panel">
+      <div class="card">
+        <h2>Spielart</h2>
+        <div class="mode-row">
+          <label class="radio">
+            <input type="radio" name="mode" id="mode-human" checked>
+            <span>2 Spieler</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="mode" id="mode-bot">
+            <span>Gegen Bot</span>
+          </label>
+        </div>
+
+        <div id="bot-options" class="bot-options hidden">
+          <div class="field">
+            <label for="elo-select">Bot-Elo</label>
+            <select id="elo-select">
+              <option value="500">500 – Anfänger</option>
+              <option value="800" selected>800 – Fortgeschritten</option>
+              <option value="1000">1000 – Mittelklasse</option>
+              <option value="1300">1300 – Erfahren</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Bot spielt</label>
+            <div class="mode-row">
+              <label class="radio">
+                <input type="radio" name="botcolor" id="bot-white" checked>
+                <span>Weiß</span>
+              </label>
+              <label class="radio">
+                <input type="radio" name="botcolor" id="bot-black">
+                <span>Schwarz</span>
+              </label>
+            </div>
+          </div>
+          <p class="hint" id="bot-behavior-hint">Bot-Verhalten wird zu Beginn jeder Partie neu zufällig vergeben.</p>
+        </div>
+      </div>
+
       <div class="card">
         <h2>Steuerung</h2>
         <div class="buttons">
@@ -68,7 +108,7 @@
         <p><strong>Rochade:</strong> König (zwei Felder) und Turm (auf die andere Seite des Königs) bewegen sich in einem Zug – erlaubt, solange König und Turm noch nicht gezogen haben, keine Figur zwischen ihnen steht und der König nicht im Schach ist oder ein Schachfeld überquert.</p>
         <p><strong>En passant:</strong> Ein Bauer, der gerade zwei Felder vorgestoßen ist, kann auf dem übersprungenen Feld vom gegnerischen Bauern geschlagen werden.</p>
         <p><strong>Umwandlung:</strong> Wenn ein Bauer die letzte Reihe erreicht, wird er zum Damen, Turm, Läufer oder Springer umgewandelt. In dieser App wird standardmäßig zur Dame umgewandelt.</p>
-        <p class="privacy">Die Partie bleibt vollständig auf deinem Gerät. Es wird nichts hochgeladen und kein Account benötigt.</p>
+        <p class="privacy">Die Partie bleibt vollständig auf deinem Gerät. Es wird nichts hochgeladen und kein Account benötigt. Auch die Bots rechnen lokal im Browser.</p>
       </div>
     </details>
   </section>
