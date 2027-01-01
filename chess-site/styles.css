@@ -200,9 +200,48 @@ html, body {
   cursor: pointer;
   touch-action: manipulation;
 }
-.buttons button:active { background: var(--accent-dark); }
+  .buttons button:active { background: var(--accent-dark); }
 #btn-undo { grid-column: span 2; background: #6a6a5c; border-color: #4d4d42; }
 #btn-undo:active { background: #4d4d42; }
+
+/* Mode & bot options */
+.mode-row {
+  display: flex;
+  gap: .6rem;
+  margin-bottom: .7rem;
+}
+.radio {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex: 1;
+  padding: .5rem .7rem;
+  border: 1px solid #d8d2c2;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .92rem;
+  background: #fbf9f2;
+}
+.radio input { accent-color: var(--accent); }
+.bot-options { margin-top: .3rem; }
+.hidden { display: none !important; }
+.field { margin-bottom: .7rem; }
+.field label {
+  display: block;
+  font-size: .82rem;
+  color: var(--ink-soft);
+  margin-bottom: .3rem;
+}
+.field select {
+  width: 100%;
+  padding: .5rem .6rem;
+  border: 1px solid #d8d2c2;
+  border-radius: 8px;
+  font-size: .95rem;
+  background: #fbf9f2;
+  color: var(--ink);
+}
+
 .hint {
   margin: .8rem 0 0;
   font-size: .82rem;
